@@ -45,7 +45,7 @@ export default function PrivacyPolicy() {
                   <div className={styles.infoItem}>
                     <h4>🌍 利用地區</h4>
                     <p>
-                      本網站經營者營運之地區及雲端託管平台 (zeabur)
+                      本網站經營者營運之地區及雲端託管平台 (vercel)
                       服務器所在之地區。
                     </p>
                   </div>
@@ -64,7 +64,7 @@ export default function PrivacyPolicy() {
 
                 <div className={styles.securityBox}>
                   <h4>☁️ 主機託管</h4>
-                  <p>本網站使用 zeabur 雲端託管平台。</p>
+                  <p>本網站使用 vercel 雲端託管平台。</p>
                 </div>
 
                 <div className={styles.securityBox}>
@@ -165,7 +165,7 @@ export default function PrivacyPolicy() {
 
               <div className={styles.footer}>
                 <p className="text-muted">
-                  <small>最後更新日期：2025年10月</small>
+                  <small>最後更新日期：2026年11月</small>
                 </p>
               </div>
             </div>
