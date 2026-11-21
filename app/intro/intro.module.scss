@@ -6,201 +6,34 @@ $intro-gradient: linear-gradient(135deg, #667eea 0%, pink 50%, #764ba2 100%);
   color: white;
 }
 
-// Hero Section
+// Hero Section：首頁大時鐘（components/home-clock）。
+// 顏色固定深色，不讀主題變數；container-type: size 讓時鐘用 cqh / cqw 依這張投影片的實際大小縮放
 .heroSection {
-  background: $intro-gradient;
+  background: oklch(0.16 0.01 270);
   position: relative;
   overflow: hidden;
-  height: calc(100vh - 59px); // 設定最小高度為視窗高度的 80%
-
-  &::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000"><defs><radialGradient id="a" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="rgba(255,255,255,0.1)"/><stop offset="100%" stop-color="rgba(255,255,255,0)"/></radialGradient></defs><circle cx="200" cy="200" r="100" fill="url(%23a)"/><circle cx="800" cy="300" r="150" fill="url(%23a)"/><circle cx="400" cy="700" r="120" fill="url(%23a)"/></svg>');
-    opacity: 0.3;
-  }
+  container-type: size;
+  align-items: center;
+  gap: 1rem;
 }
 
-.heroContent {
-  position: relative;
-  z-index: 2;
+// container-type: size 的高度只有 min-height 時，cqh 會算成 0，所以第 0 張要有明確的 height。
+// 要比 .introPage .slide 的 height: auto 優先，所以多疊一個 class
+.introPage .slide.heroSection {
+  height: var(--deck-h, calc(100svh - 59px));
 }
 
 .heroTitle {
-  font-size: 3.5rem;
   font-weight: 700;
-  margin-bottom: 1.5rem;
   line-height: 1.2;
-
-  @media (max-width: 768px) {
-    font-size: 2.5rem;
-  }
-}
-
-.highlight {
-  background: linear-gradient(45deg, #ffd700, #ffed4e);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-.heroDescription {
-  font-size: 1.25rem;
-  margin-bottom: 2rem;
-  opacity: 0.9;
-  line-height: 1.6;
+  text-align: center;
 }
 
 .heroButtons {
   display: flex;
   gap: 1rem;
+  justify-content: center;
   flex-wrap: wrap;
-}
-
-.heroImage {
-  position: relative;
-  height: 500px;
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  grid-template-rows: repeat(2, 1fr);
-  gap: 2rem;
-  padding: 2rem;
-  align-items: center;
-  justify-items: center;
-
-  // 響應式設計
-  @media (max-width: 768px) {
-    height: 400px;
-    gap: 1.5rem;
-    padding: 1.5rem;
-  }
-
-  @media (max-width: 576px) {
-    height: 350px;
-    gap: 1rem;
-    padding: 1rem;
-    grid-template-columns: 1fr;
-    grid-template-rows: repeat(4, 1fr);
-  }
-}
-
-.floatingCard {
-  background: rgba(255, 255, 255, 0.1);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 20px;
-  padding: 2rem;
-  text-align: center;
-  animation: float 6s ease-in-out infinite;
-  width: 100%;
-  max-width: 200px;
-  transition: transform 0.3s ease;
-
-  &:nth-child(1) {
-    grid-column: 1;
-    grid-row: 1;
-    animation-delay: 0s;
-  }
-
-  &:nth-child(2) {
-    grid-column: 2;
-    grid-row: 1;
-    animation-delay: 2s;
-  }
-
-  &:nth-child(3) {
-    grid-column: 1;
-    grid-row: 2;
-    animation-delay: 4s;
-  }
-
-  &:nth-child(4) {
-    grid-column: 2;
-    grid-row: 2;
-    animation-delay: 6s;
-  }
-
-  &:hover {
-    transform: translateY(-10px) scale(1.05);
-  }
-
-  h4 {
-    margin: 1rem 0 0.5rem;
-    font-size: 1.2rem;
-  }
-
-  p {
-    margin: 0;
-    opacity: 0.8;
-    font-size: 0.9rem;
-  }
-
-  // 響應式設計
-  @media (max-width: 768px) {
-    padding: 1.5rem;
-    max-width: 150px;
-
-    h4 {
-      font-size: 1rem;
-    }
-
-    p {
-      font-size: 0.8rem;
-    }
-  }
-
-  @media (max-width: 576px) {
-    padding: 1rem;
-    max-width: 120px;
-
-    // 小螢幕時重新排列卡片位置
-    &:nth-child(1) {
-      grid-column: 1;
-      grid-row: 1;
-    }
-
-    &:nth-child(2) {
-      grid-column: 1;
-      grid-row: 2;
-    }
-
-    &:nth-child(3) {
-      grid-column: 1;
-      grid-row: 3;
-    }
-
-    &:nth-child(4) {
-      grid-column: 1;
-      grid-row: 4;
-    }
-
-    h4 {
-      font-size: 0.9rem;
-    }
-
-    p {
-      font-size: 0.7rem;
-    }
-  }
-}
-
-.cardIcon {
-  font-size: 2.5rem;
-  margin-bottom: 1rem;
-}
-
-@keyframes float {
-  0%,
-  100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-20px);
-  }
 }
 
 // Why We Exist Section
@@ -530,39 +363,6 @@ $intro-gradient: linear-gradient(135deg, #667eea 0%, pink 50%, #764ba2 100%);
 
 // 響應式設計
 @media (max-width: 768px) {
-  .heroTitle {
-    font-size: 2.5rem;
-  }
-
-  .heroDescription {
-    font-size: 1.1rem;
-  }
-
-  .heroButtons {
-    flex-direction: column;
-    align-items: center;
-  }
-
-  .floatingCard {
-    position: relative;
-    margin: 1rem 0;
-
-    &:nth-child(1),
-    &:nth-child(2),
-    &:nth-child(3) {
-      position: relative;
-      top: auto;
-      left: auto;
-      right: auto;
-      bottom: auto;
-    }
-  }
-
-  .heroImage {
-    height: auto;
-    margin-top: 2rem;
-  }
-
   .sectionTitle {
     font-size: 2rem;
   }
@@ -649,41 +449,11 @@ $intro-gradient: linear-gradient(135deg, #667eea 0%, pink 50%, #764ba2 100%);
   }
 }
 
-.adCard {
-  background: rgba(255, 255, 255, 0.1);
-  backdrop-filter: blur(4px);
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  border-radius: 1rem;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
-  padding: clamp(0.6rem, 2vh, 1.5rem);
-  margin-bottom: clamp(0.5rem, 2vh, 1.5rem);
-  animation: fadeInUp 0.8s ease-out;
-}
-
 .introPage .slide {
-  // Hero：標題與說明跟著畫面高度縮放，右邊四張浮動卡片改成自動高度
+  // Hero：標題字級跟著第 0 張投影片（container-type: size）的高度縮放
   .heroTitle {
-    font-size: clamp(1.8rem, 1rem + 3.4vh, 3.5rem);
-    margin-bottom: clamp(0.5rem, 2vh, 1.5rem);
-  }
-
-  .heroDescription {
-    font-size: clamp(0.85rem, 0.5rem + 1.3vh, 1.25rem);
-    margin-bottom: clamp(0.5rem, 2vh, 2rem);
-  }
-
-  .heroImage {
-    height: auto;
-    gap: clamp(0.5rem, 2vh, 2rem);
-    padding: 0;
-  }
-
-  .floatingCard {
-    padding: clamp(0.6rem, 2vh, 2rem);
-
-    p {
-      margin-bottom: 0;
-    }
+    font-size: clamp(1.1rem, 3.2cqh, 2rem);
+    margin-bottom: 0;
   }
 
   // 為什麼需要：六張問題卡與解決方案收進一個畫面
@@ -808,14 +578,9 @@ $intro-gradient: linear-gradient(135deg, #667eea 0%, pink 50%, #764ba2 100%);
   }
 }
 
-// 平板直立與手機：右邊四張浮動卡片只是示意，直接省略，保留標題、說明與按鈕。
-// 方案卡橫向滑動，每張佔大半個畫面寬，列高不超過一個畫面，過高時卡片區自己捲動
+// 平板直立與手機：方案卡橫向滑動，每張佔大半個畫面寬，列高不超過一個畫面，過高時卡片區自己捲動
 @media (max-width: 991px) {
   .introPage .slide {
-    .heroImage {
-      display: none;
-    }
-
     .planRow {
       flex-wrap: nowrap;
       overflow: auto;
@@ -893,21 +658,10 @@ $intro-gradient: linear-gradient(135deg, #667eea 0%, pink 50%, #764ba2 100%);
   }
 }
 
-// 矮螢幕：廣告意象卡只是行銷文案，先省略，保留標題、說明與按鈕
-@media (max-height: 700px) {
-  .adCard {
-    display: none;
-  }
-}
-
 // 矮螢幕（手機橫放）：縮小字級與邊距，仍保持一張投影片一個畫面
 @media (max-height: 520px) {
   .introPage .slide {
     padding-block: 0.25rem;
     font-size: 0.72rem;
-
-    .heroImage {
-      display: none;
-    }
   }
 }

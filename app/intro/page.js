@@ -15,6 +15,7 @@ import {
 import styles from './intro.module.scss'
 import NextSectionBtn from '@/components/next-section-btn/next-section-btn'
 import SlideDots from '@/components/SlideDots'
+import HomeClock from '@/components/home-clock/HomeClock'
 import useSlideDeck from '@/hooks/use-slide-deck'
 
 // 每個區塊是一張投影片：名稱用在右側圓點導覽的提示文字
@@ -160,84 +161,21 @@ export default function IntroPage() {
     <div className={styles.introPage} ref={deckRef}>
       <SlideDots labels={SLIDES} active={active} onSelect={goTo} />
 
-      {/* Hero Section */}
+      {/* Hero Section：首頁大時鐘 */}
       <section
         className={`${styles.heroSection} ${styles.slide}`}
         data-slide={0}
       >
-        <Container>
-          <Row className="align-items-center">
-            <Col lg={6}>
-              <div className={styles.heroContent}>
-                <h1 className={styles.heroTitle}>
-                  智能時間管理
-                  <span className={styles.highlight}> 從免費開始</span>
-                </h1>
-                <p className={styles.heroDescription}>
-                  無需註冊，立即體驗時間記錄功能。免費版每小時50次API呼叫，
-                  付費版每小時120次API呼叫，解鎖多裝置同步與無限記錄，更提供
-                  Gemini 2.5 Flash AI 分析，讓你的時間管理更智能、更高效。
-                </p>
-                {/* 廣告意象卡片 */}
-                <div className={styles.adCard}>
-                  <h4 className="text-white fw-semibold mb-2">就算是I人</h4>
-                  <p className="text-white lh-base mb-0">
-                    這邊也能傾聽您所有的狀態，
-                    <br />
-                    並以您希望的方式給予建議
-                  </p>
-                  <div className="mt-2 pt-2 border-top border-white border-opacity-25">
-                    <p className="text-white-50 small mb-0">
-                      在這裡，每個人都能找到屬於自己的空間
-                    </p>
-                  </div>
-                </div>
-                <div className={styles.heroButtons}>
-                  <Button
-                    variant="primary"
-                    size="lg"
-                    className="me-3"
-                    as={Link}
-                    href="/trial"
-                  >
-                    立即開始記錄
-                  </Button>
-                  <Button
-                    variant="outline-light"
-                    size="lg"
-                    onClick={() => goTo(1)}
-                  >
-                    了解更多
-                  </Button>
-                </div>
-              </div>
-            </Col>
-            <Col lg={6}>
-              <div className={styles.heroImage}>
-                <div className={styles.floatingCard}>
-                  <FaClock className={styles.cardIcon} />
-                  <h4>時間記錄</h4>
-                  <p>精確記錄每一分鐘</p>
-                </div>
-                <div className={styles.floatingCard}>
-                  <FaCloud className={styles.cardIcon} />
-                  <h4>雲端同步</h4>
-                  <p>資料永不丟失</p>
-                </div>
-                <div className={styles.floatingCard}>
-                  <FaChartLine className={styles.cardIcon} />
-                  <h4>數據分析</h4>
-                  <p>洞察時間分配</p>
-                </div>
-                <div className={styles.floatingCard}>
-                  <FaRobot className={styles.cardIcon} />
-                  <h4>AI 分析</h4>
-                  <p>Gemini 智能洞察</p>
-                </div>
-              </div>
-            </Col>
-          </Row>
-        </Container>
+        <HomeClock />
+        <h1 className={styles.heroTitle}>智能時間管理，從免費開始</h1>
+        <div className={styles.heroButtons}>
+          <Button variant="light" as={Link} href="/trial">
+            立即開始記錄
+          </Button>
+          <Button variant="outline-light" onClick={() => goTo(1)}>
+            了解更多
+          </Button>
+        </div>
       </section>
 
       {/* Why We Exist Section */}
