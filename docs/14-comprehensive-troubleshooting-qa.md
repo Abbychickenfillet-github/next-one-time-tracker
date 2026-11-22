@@ -18,6 +18,7 @@
 > Next.js 框架對於一些特殊功能（例如 Middleware、Layouts、Pages 等）有嚴格的檔案命名慣例。
 >
 > **官方 Middleware 檔案名稱：**
+>
 > - ✅ **`middleware.js`**
 > - ✅ **`middleware.ts`** (如果是 TypeScript)
 >
@@ -38,6 +39,7 @@
 > ## 🗄️ 資料庫與 Prisma 問題🐛
 
 > ### 出現 `Unknown argument 'id'` 錯誤
+>
 > ```
 > Unknown argument `id`. Did you mean `OR`? Available options are marked with ?.
 > { message: '找不到使用者或使用者已被停用' }
@@ -52,16 +54,18 @@
 > #### 🔧 修復方法
 >
 > **❌ 錯誤代碼：**
+>
 > ```javascript
 > const user = await prisma.user.findUnique({
->   where: { id },  // ❌ 錯誤：User 模型沒有 id 欄位 等同於 { id: id }
+>   where: { id }, // ❌ 錯誤：User 模型沒有 id 欄位 等同於 { id: id }
 > })
 > ```
 >
 > **✅ 正確代碼：**
+>
 > ```javascript
 > const user = await prisma.user.findUnique({
->   where: { user_id: id },  // ✅ 正確：使用 user_id 欄位名: 變數值
+>   where: { user_id: id }, // ✅ 正確：使用 user_id 欄位名: 變數值
 > })
 > ```
 >
@@ -71,10 +75,12 @@
 > - `services/user.service.js` 中的 `updateUserById` 函數
 > - 所有使用 `where: { id }` 查詢 User 模型的地方
 > - 當時遇到重新整理，會自動登出的問題
+>
 > ```js
 > if (user) {
 >   for (const key in user) {
->     if (user[key] === null) {  // 這裡檢查的是 value，不是 key
+>     if (user[key] === null) {
+>       // 這裡檢查的是 value，不是 key
 >       user[key] = ''
 >     }
 >   }
@@ -99,6 +105,7 @@
 > #### ✅ 解決步驟
 >
 > **步驟 1：檢查用戶種子資料**
+>
 > ```json
 > // seeds/User.json
 > [
@@ -114,6 +121,7 @@
 > ```
 >
 > **步驟 2：確保 TimeLog 種子資料使用正確的 userId**
+>
 > ```json
 > // seeds/TimeLog.json
 > [
@@ -121,18 +129,19 @@
 >     "title": "學習 Next.js",
 >     "startTime": "2024-01-01T09:00:00.000Z",
 >     "endTime": "2024-01-01T11:00:00.000Z",
->     "userId": 5  // 確保這個 ID 存在於 User 表中
+>     "userId": 5 // 確保這個 ID 存在於 User 表中
 >   }
 > ]
 > ```
 >
 > **步驟 3：配置正確的種子順序**
+>
 > ```javascript
 > // prisma/seed.js
 > const oneToMany = [
->   'User:TimeLog',    // User 必須在 TimeLog 之前
->   'User:Step',       // User 必須在 Step 之前
->   'TimeLog:Step',    // TimeLog 必須在 Step 之前
+>   'User:TimeLog', // User 必須在 TimeLog 之前
+>   'User:Step', // User 必須在 Step 之前
+>   'TimeLog:Step', // TimeLog 必須在 Step 之前
 > ]
 > ```
 
@@ -151,28 +160,30 @@
 > #### ✅ 解決方案
 >
 > **確保 Cookie 名稱一致：**
+>
 > ```javascript
 > // ❌ 錯誤：名稱不一致
-> document.cookie.includes('accessToken')  // 前端
-> cookies().get('ACCESS_TOKEN')            // 後端
+> document.cookie.includes('accessToken') // 前端
+> cookies().get('ACCESS_TOKEN') // 後端
 >
 > // ✅ 正確：統一使用 ACCESS_TOKEN
 > document.cookie.includes('ACCESS_TOKEN') // 前端
-> cookies().get('ACCESS_TOKEN')            // 後端
+> cookies().get('ACCESS_TOKEN') // 後端
 > ```
 >
 > **正確的 Cookie 設置：**
+>
 > ```javascript
 > // lib/jwt-session.js
 > export async function createSession(payload) {
->   const session = await encrypt({ ...payload, expiresAt }, exp)
+>   const session = await signSession({ ...payload, expiresAt }, exp)
 >
 >   cookies().set('ACCESS_TOKEN', session, {
 >     expires: expiresAt,
->     httpOnly: false,  // 允許客戶端讀取
+>     httpOnly: false, // 允許客戶端讀取
 >     secure: process.env.NODE_ENV === 'production',
 >     sameSite: 'lax',
->     path: '/'
+>     path: '/',
 >   })
 > }
 > ```
@@ -182,12 +193,14 @@
 > ### 🐛 問題原因
 >
 > **錯誤的 JWT 創建方式：**
+>
 > ```javascript
 > // ❌ 錯誤：會產生 payload.payload 結構
-> const session = await encrypt({ payload, expiresAt }, exp)
+> const session = await signSession({ payload, expiresAt }, exp)
 > ```
 >
 > 這會導致 JWT 結構變成：
+>
 > ```json
 > {
 >   "payload": {
@@ -203,7 +216,7 @@
 >
 > ```javascript
 > // ✅ 正確：使用展開運算符
-> const session = await encrypt({ ...payload, expiresAt }, exp)
+> const session = await signSession({ ...payload, expiresAt }, exp)
 > ```
 >
 > #### 🎉 展開運算符的優點與必要性
@@ -213,54 +226,55 @@
 > 1. **🔄 淺拷貝 (Shallow Copy)**：
 >    - 創建 `payload` 物件的副本，避免直接修改原始物件
 >    - 保持 React 狀態管理的不可變性原則
->
 > 2. **🏗️ 物件結構扁平化**：
 >    - 將 `payload` 內的所有屬性直接展開到新物件中
 >    - 避免產生 `payload.payload` 的巢狀結構
->
 > 3. **⚡ React 整體結構保留**：
 >    - 確保 JWT 結構與前端預期一致
 >    - 維持 `session?.payload?.userId` 的簡潔存取方式
 >    - 避免破壞 React 組件的狀態更新機制
->
 > 4. **🛡️ 資料完整性保護**：
 >    - 防止意外修改原始 `payload` 物件
 >    - 確保認證資料的穩定性和可預測性
 >
 > **對比範例：**
+>
 > ```javascript
 > // ❌ 錯誤方式：會產生巢狀結構
 > const payload = { userId: 5, role: 'user' }
-> const session = await encrypt({ payload, expiresAt }, exp)
+> const session = await signSession({ payload, expiresAt }, exp)
 > // 結果：{ payload: { payload: { userId: 5, role: 'user' }, expiresAt } }
 >
 > // ✅ 正確方式：扁平化結構
 > const payload = { userId: 5, role: 'user' }
-> const session = await encrypt({ ...payload, expiresAt }, exp)
+> const session = await signSession({ ...payload, expiresAt }, exp)
 > // 結果：{ payload: { userId: 5, role: 'user', expiresAt } }
 > ```
 >
 > **🎯 React 開發中的重要性：**
+>
 > - 保持狀態物件的扁平結構，便於 `useState` 和 `useEffect` 處理
 > - 確保 `Object.keys()` 和 `Object.values()` 能正確遍歷
 > - 維持與 Redux/Context 狀態管理的一致性
 > - 避免深層巢狀導致的性能問題和記憶體洩漏
 >
-> #### 🔧 `encrypt` 函數的由來與組成
+> #### 🔧 `signSession` 函數的由來與組成
 >
 > **📚 JOSE 函式庫介紹：**
+>
 > - `SignJWT` 來自 **JOSE** (JSON Object Signing and Encryption) 函式庫
 > - JOSE 是 IETF 標準，用於安全地處理 JSON Web Tokens (JWT)
 > - 提供現代化的 JWT 簽名和驗證功能
 >
-> **🏗️ `encrypt` 函數組成分析：**
+> **🏗️ `signSession` 函數組成分析：**
+>
 > ```javascript
-> export async function encrypt(payload, exp = '7d') {
->   return new SignJWT(payload)           // 1️⃣ 創建 JWT 簽名物件
+> export async function signSession(payload, exp = '7d') {
+>   return new SignJWT(payload) // 1️⃣ 創建 JWT 簽名物件
 >     .setProtectedHeader({ alg: 'HS256' }) // 2️⃣ 設置演算法標頭
->     .setIssuedAt()                      // 3️⃣ 設置發行時間
->     .setExpirationTime(exp)             // 4️⃣ 設置過期時間
->     .sign(encodedKey)                   // 5️⃣ 使用密鑰簽名
+>     .setIssuedAt() // 3️⃣ 設置發行時間
+>     .setExpirationTime(exp) // 4️⃣ 設置過期時間
+>     .sign(encodedKey) // 5️⃣ 使用密鑰簽名
 > }
 > ```
 >
@@ -269,27 +283,24 @@
 > 1. **`new SignJWT(payload)`**：
 >    - 創建 JWT 簽名物件實例
 >    - `payload` 包含用戶資料：`{ userId: 5, role: 'user', expiresAt: '...' }`
->
 > 2. **`.setProtectedHeader({ alg: 'HS256' })`**：
 >    - 設置 JWT 標頭，指定使用 HMAC SHA-256 演算法
 >    - 這是 JWT 標準中常用的對稱加密演算法
->
 > 3. **`.setIssuedAt()`**：
 >    - 自動設置 `iat` (issued at) 欄位
 >    - 記錄 JWT 的發行時間戳
->
 > 4. **`.setExpirationTime(exp)`**：
 >    - 設置 `exp` (expiration) 欄位
 >    - 支援多種時間格式：`'7d'`, `'24h'`, `'30m'`, `'60s'`
->
 > 5. **`.sign(encodedKey)`**：
 >    - 使用 UTF-8 編碼的密鑰進行簽名
 >    - 生成最終的 JWT token 字串
 >
 > **⏰ `timeUnit = exp.slice(-1)` 的用途：**
+>
 > ```javascript
-> const timeUnit = exp.slice(-1)    // 取得最後一個字元 (d, h, m, s)
-> const timeValue = Number(exp.slice(0, -1))  // 取得數字部分
+> const timeUnit = exp.slice(-1) // 取得最後一個字元 (d, h, m, s)
+> const timeValue = Number(exp.slice(0, -1)) // 取得數字部分
 >
 > // 範例：
 > // '7d' → timeUnit = 'd', timeValue = 7
@@ -298,52 +309,60 @@
 > ```
 >
 > **🎯 時間單位轉換邏輯：**
+>
 > ```javascript
 > switch (timeUnit) {
->   case 'd': expValue = timeValue * 24 * 60 * 60 * 1000  // 天 → 毫秒
->   case 'h': expValue = timeValue * 60 * 60 * 1000      // 小時 → 毫秒
->   case 'm': expValue = timeValue * 60 * 1000           // 分鐘 → 毫秒
->   case 's': expValue = timeValue * 1000                 // 秒 → 毫秒
+>   case 'd':
+>     expValue = timeValue * 24 * 60 * 60 * 1000 // 天 → 毫秒
+>   case 'h':
+>     expValue = timeValue * 60 * 60 * 1000 // 小時 → 毫秒
+>   case 'm':
+>     expValue = timeValue * 60 * 1000 // 分鐘 → 毫秒
+>   case 's':
+>     expValue = timeValue * 1000 // 秒 → 毫秒
 > }
 > ```
 >
 > **💡 實際範例展示：**
+>
 > ```javascript
 > // 範例 1: '7d' (7天)
 > const exp = '7d'
-> const timeUnit = exp.slice(-1)        // 'd'
-> const timeValue = Number(exp.slice(0, -1))  // 7
-> const expValue = 7 * 24 * 60 * 60 * 1000   // 604,800,000 毫秒
-> const expiresAt = new Date(Date.now() + 604800000)  // 7天後
+> const timeUnit = exp.slice(-1) // 'd'
+> const timeValue = Number(exp.slice(0, -1)) // 7
+> const expValue = 7 * 24 * 60 * 60 * 1000 // 604,800,000 毫秒
+> const expiresAt = new Date(Date.now() + 604800000) // 7天後
 >
 > // 範例 2: '24h' (24小時)
 > const exp = '24h'
-> const timeUnit = exp.slice(-1)        // 'h'
-> const timeValue = Number(exp.slice(0, -1))  // 24
-> const expValue = 24 * 60 * 60 * 1000       // 86,400,000 毫秒
-> const expiresAt = new Date(Date.now() + 86400000)   // 24小時後
+> const timeUnit = exp.slice(-1) // 'h'
+> const timeValue = Number(exp.slice(0, -1)) // 24
+> const expValue = 24 * 60 * 60 * 1000 // 86,400,000 毫秒
+> const expiresAt = new Date(Date.now() + 86400000) // 24小時後
 >
 > // 範例 3: '30m' (30分鐘)
 > const exp = '30m'
-> const timeUnit = exp.slice(-1)        // 'm'
-> const timeValue = Number(exp.slice(0, -1))  // 30
-> const expValue = 30 * 60 * 1000             // 1,800,000 毫秒
-> const expiresAt = new Date(Date.now() + 1800000)    // 30分鐘後
+> const timeUnit = exp.slice(-1) // 'm'
+> const timeValue = Number(exp.slice(0, -1)) // 30
+> const expValue = 30 * 60 * 1000 // 1,800,000 毫秒
+> const expiresAt = new Date(Date.now() + 1800000) // 30分鐘後
 >
 > // 範例 4: '60s' (60秒)
 > const exp = '60s'
-> const timeUnit = exp.slice(-1)        // 's'
-> const timeValue = Number(exp.slice(0, -1))  // 60
-> const expValue = 60 * 1000                   // 60,000 毫秒
-> const expiresAt = new Date(Date.now() + 60000)      // 60秒後
+> const timeUnit = exp.slice(-1) // 's'
+> const timeValue = Number(exp.slice(0, -1)) // 60
+> const expValue = 60 * 1000 // 60,000 毫秒
+> const expiresAt = new Date(Date.now() + 60000) // 60秒後
 > ```
 >
 > **📁 使用 `jwt-session.js` 的完整檔案清單 (共 21 個檔案)：**
 >
 > **🔧 中間件與測試：**
+>
 > - `middleware-sa-test.js` - 中間件測試檔案
 >
 > **🔐 認證相關 API：**
+>
 > - `app/(api)/api/auth/verify/route.js` - JWT 認證驗證
 > - `app/(api)/api/auth/local/login/route.js` - 本地帳號登入
 > - `app/(api)/api/auth/local/logout/route.js` - 本地帳號登出
@@ -353,27 +372,32 @@
 > - `app/(api)/api/auth/check/route.js` - 認證狀態檢查
 >
 > **👤 用戶管理 API：**
+>
 > - `app/(api)/api/users/me/profile/route.js` - 用戶資料管理
 > - `app/(api)/api/users/me/password/route.js` - 密碼修改
 > - `app/(api)/api/users/me/avatar/route.js` - 頭像上傳
 > - `app/(api)/api/users/me/cloud-avatar/route.js` - 雲端頭像管理
 >
 > **⏰ 時間記錄 API：**
+>
 > - `app/(api)/api/timelogs/route.js` - 時間記錄列表與統計
 > - `app/(api)/api/timelog/route.js` - 單一時間記錄操作
 > - `app/(api)/api/step/route.js` - 步驟記錄管理
 >
 > **❤️ 收藏功能 API：**
+>
 > - `app/(api)/api/favorites/route.js` - 收藏清單管理
 > - `app/(api)/api/favorites/[productId]/route.js` - 單一商品收藏操作
 >
 > **📚 文檔檔案：**
+>
 > - `docs/14-comprehensive-troubleshooting-qa.md` - 故障排除文檔
 > - `docs/15-middleware-nextresponse-preload-explanation.md` - 中間件說明
 > - `docs/13-nextjs-api-routes-explanation舊路由需要指定完整後端.md` - API 路由說明
 > - `docs/12-authentication-scenarios-and-solutions.md` - 認證場景說明
 >
 > 修復後的 JWT 結構：
+>
 > ```json
 > {
 >   "payload": {
@@ -384,6 +408,7 @@
 > ```
 >
 > **相應的代碼調整：**
+>
 > ```javascript
 > // 所有 API 路由中將
 > session?.payload?.payload?.userId
@@ -397,8 +422,7 @@
 >
 > ### 🔐 JWT Session 管理模組
 >
-> **檔案位置：** `lib/jwt-session.js`
-> **用途：** JWT 加密、解密、Cookie 管理
+> **檔案位置：** `lib/jwt-session.js` > **用途：** JWT 加密、解密、Cookie 管理
 > **依賴：** `jose` 函式庫、Next.js cookies API
 >
 > ```javascript
@@ -416,7 +440,7 @@
 >  * @param {Object} payload 有效負載資料
 >  * @param {String} exp 有效期限(預設7天，可接受的時間單位有d(天), h(時), m(分), s(秒))
 >  */
-> export async function encrypt(payload, exp = '7d') {
+> export async function signSession(payload, exp = '7d') {
 >   return new SignJWT(payload)
 >     .setProtectedHeader({ alg: 'HS256' })
 >     .setIssuedAt()
@@ -476,7 +500,7 @@
 >       break
 >   }
 >   const expiresAt = new Date(Date.now() + expValue)
->   const session = await encrypt({ ...payload, expiresAt }, exp)
+>   const session = await signSession({ ...payload, expiresAt }, exp)
 >   const cookieStore = await cookies()
 >
 >   cookieStore.set(cookieName, session, {
@@ -525,13 +549,13 @@
 >
 > ### 🎯 函數功能說明
 >
-> | 函數名稱 | 功能 | 參數 | 返回值 |
-> |----------|------|------|--------|
-> | `encrypt()` | JWT 加密簽名 | `payload`, `exp` | JWT token 字串 |
-> | `decrypt()` | JWT 解密驗證 | `session` | JWT 完整物件 |
-> | `createSession()` | 創建並設置 Cookie | `payload`, `exp`, `cookieName` | 無 |
-> | `updateSession()` | 更新 Cookie 過期時間 | `cookieName` | 無 |
-> | `deleteSession()` | 刪除 Cookie | `cookieName` | 無 |
+> | 函數名稱          | 功能                 | 參數                           | 返回值         |
+> | ----------------- | -------------------- | ------------------------------ | -------------- |
+> | `signSession()`   | JWT 加密簽名         | `payload`, `exp`               | JWT token 字串 |
+> | `decrypt()`       | JWT 解密驗證         | `session`                      | JWT 完整物件   |
+> | `createSession()` | 創建並設置 Cookie    | `payload`, `exp`, `cookieName` | 無             |
+> | `updateSession()` | 更新 Cookie 過期時間 | `cookieName`                   | 無             |
+> | `deleteSession()` | 刪除 Cookie          | `cookieName`                   | 無             |
 >
 > ### 🔧 技術特點
 >
@@ -542,6 +566,7 @@
 > - **📱 跨平台**：Server-only 執行，確保安全性
 
 ---
+
 ---
 
 ## 🔄 API 路由與資料流問題
@@ -563,7 +588,7 @@
 > // app/(api)/api/auth/verify/route.js
 > export async function GET() {
 >   const userId = session?.payload?.userId
->   const data1 = await getUserById(userId)  // 👈 這裡調用
+>   const data1 = await getUserById(userId) // 👈 這裡調用
 >
 >   if (!data1?.payload?.user) {
 >     return errorResponse(res, { message: '找不到使用者或使用者已被停用' })
@@ -574,6 +599,7 @@
 > #### 🎯 調用目的
 >
 > `/api/auth/verify` 路由的作用：
+>
 > - ✅ 驗證 JWT token 有效性
 > - ✅ 獲取用戶完整資料
 > - ✅ 獲取用戶收藏清單
@@ -583,14 +609,15 @@
 >
 > ### 📋 API 路由區別
 >
-> | 路由 | 功能 | HTTP 方法 | 用途 |
-> |------|------|-----------|------|
-> | `/api/timelog` | 單一時間記錄操作 | POST, GET | 創建時間記錄 |
-> | `/api/timelogs` | 多個時間記錄操作 | GET | 獲取用戶所有時間記錄 + 統計 |
+> | 路由            | 功能             | HTTP 方法 | 用途                        |
+> | --------------- | ---------------- | --------- | --------------------------- |
+> | `/api/timelog`  | 單一時間記錄操作 | POST, GET | 創建時間記錄                |
+> | `/api/timelogs` | 多個時間記錄操作 | GET       | 獲取用戶所有時間記錄 + 統計 |
 >
 > #### 🔍 具體功能差異
 >
 > **`/api/timelog` (單數)**
+>
 > ```javascript
 > // 創建單一時間記錄
 > POST /api/timelog
@@ -601,6 +628,7 @@
 > ```
 >
 > **`/api/timelogs` (複數)**
+>
 > ```javascript
 > // 獲取用戶所有時間記錄 + 統計資料
 > GET /api/timelogs
@@ -631,6 +659,7 @@
 > #### ✅ 解決方法
 >
 > **移除重複的 className：**
+>
 > ```jsx
 > // ❌ 錯誤：重複的 className
 > <input
@@ -647,6 +676,7 @@
 > ```
 >
 > **確保 placeholder 樣式：**
+>
 > ```css
 > .form-control::placeholder {
 >   color: #666;
@@ -667,17 +697,20 @@
 > #### ✅ 解決方案
 >
 > **時間顯示問題：**
+>
 > ```jsx
 > // ❌ 錯誤：服務器和客戶端時間不同
 > const time = currentTime.toLocaleTimeString()
 >
 > // ✅ 正確：檢查客戶端環境
-> const time = typeof window !== 'undefined'
->   ? currentTime.toLocaleTimeString()
->   : '載入中...'
+> const time =
+>   typeof window !== 'undefined'
+>     ? currentTime.toLocaleTimeString()
+>     : '載入中...'
 > ```
 >
 > **使用 useEffect 進行客戶端更新：**
+>
 > ```jsx
 > const [isClient, setIsClient] = useState(false)
 >
@@ -685,11 +718,7 @@
 >   setIsClient(true)
 > }, [])
 >
-> return (
->   <div>
->     {isClient ? currentTime.toLocaleTimeString() : '載入中...'}
->   </div>
-> )
+> return <div>{isClient ? currentTime.toLocaleTimeString() : '載入中...'}</div>
 > ```
 
 ---
@@ -702,12 +731,13 @@
 >
 > 1. **錯誤的執行目錄**：不在專案根目錄
 > 2. **Schema 檔案路徑問題**：找不到 `prisma/schema.prisma`
-> 3. **資料庫連接問題**：`DATABASE_URL` 設置錯誤
+> 3. **資料庫連接問題**：`SUPABASE_DATABASE_URL` 設置錯誤
 > 4. **檔案權限問題**：無法讀取 `.env` 檔案
 >
 > #### ✅ 解決步驟
 >
 > **步驟 1：確認執行目錄**
+>
 > ```bash
 > # 確保在正確的專案根目錄
 > cd C:\coding\next-one-main\next-one-main
@@ -715,16 +745,18 @@
 > ```
 >
 > **步驟 2：檢查檔案結構**
+>
 > ```
 > next-one-main/
 > ├── prisma/
 > │   ├── schema.prisma  ✅ 必須存在
 > │   └── seed.js
-> ├── .env.development   ✅ 必須有 DATABASE_URL
+> ├── .env.development   ✅ 必須有 SUPABASE_DATABASE_URL
 > └── package.json
 > ```
 >
 > **步驟 3：驗證資料庫連接**
+>
 > ```bash
 > npx prisma generate  # 先生成客戶端
 > npx prisma db push   # 推送 Schema 到資料庫
@@ -745,6 +777,7 @@
 > #### ✅ 解決方法
 >
 > **步驟 1：終止所有 Node.js 進程**
+>
 > ```bash
 > # Windows
 > taskkill /f /im node.exe
@@ -754,6 +787,7 @@
 > ```
 >
 > **步驟 2：清理並重新生成**
+>
 > ```bash
 > # 清理生成的檔案
 > rm -rf prisma/generated
@@ -764,6 +798,7 @@
 > ```
 >
 > **步驟 3：檢查檔案權限**
+>
 > ```bash
 > # 確保有讀寫權限
 > ls -la prisma/
@@ -778,18 +813,19 @@
 >
 > ### 📋 錯誤代碼快速查詢
 >
-> | 錯誤代碼 | 含義 | 解決方案 |
-> |----------|------|----------|
-> | `P2002` | 唯一性約束違反 | 檢查重複的 email 或其他唯一欄位 |
-> | `P2003` | 外鍵約束違反 | 確保引用的 ID 存在於主表中 |
-> | `P2025` | 記錄不存在 | 檢查查詢條件和資料是否存在 |
-> | `401` | 未授權 | 檢查 JWT token 和認證邏輯 |
-> | `404` | 路由不存在 | 確認 API 路由檔案位置和命名 |
-> | `500` | 伺服器內部錯誤 | 檢查後端邏輯和資料庫連接 |
+> | 錯誤代碼 | 含義           | 解決方案                        |
+> | -------- | -------------- | ------------------------------- |
+> | `P2002`  | 唯一性約束違反 | 檢查重複的 email 或其他唯一欄位 |
+> | `P2003`  | 外鍵約束違反   | 確保引用的 ID 存在於主表中      |
+> | `P2025`  | 記錄不存在     | 檢查查詢條件和資料是否存在      |
+> | `401`    | 未授權         | 檢查 JWT token 和認證邏輯       |
+> | `404`    | 路由不存在     | 確認 API 路由檔案位置和命名     |
+> | `500`    | 伺服器內部錯誤 | 檢查後端邏輯和資料庫連接        |
 >
 > #### 🔍 詳細故障排除
 >
 > **P2003 外鍵約束錯誤：**
+>
 > ```sql
 > -- 檢查外鍵引用
 > SELECT * FROM "User" WHERE user_id = 5;  -- 確保用戶存在
@@ -797,6 +833,7 @@
 > ```
 >
 > **401 認證錯誤：**
+>
 > ```javascript
 > // 檢查 JWT 解密
 > console.log('Cookie:', cookie)
@@ -805,6 +842,7 @@
 > ```
 >
 > **500 伺服器錯誤：**
+>
 > ```javascript
 > // 添加詳細錯誤處理
 > try {
@@ -880,6 +918,5 @@
 - [Next.js 認證模式](https://nextjs.org/docs/app/building-your-application/authentication)
 
 ---
-
 
 > **📝 維護說明**：本文檔會隨著專案開發持續更新，記錄新發現的問題和解決方案。建議定期檢視以確保資訊的準確性和完整性。

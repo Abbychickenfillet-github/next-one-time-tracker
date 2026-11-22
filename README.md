@@ -113,7 +113,7 @@ TimeLog & Analysis Platform 是一個全端時間管理應用程式，旨在幫�
 
    ```env
    # 資料庫
-   DATABASE_URL="postgresql://postgres:password@localhost:5432/timelog_db"
+   SUPABASE_DATABASE_URL="postgresql://postgres:password@localhost:5432/timelog_db"
 
    # 認證
    NODE_ENV=development
@@ -133,8 +133,8 @@ TimeLog & Analysis Platform 是一個全端時間管理應用程式，旨在幫�
    # PostgreSQL 資料庫的使用者名稱
    DB_USER=postgres
    # Prisma 使用的 PostgreSQL 資料庫連接字串 (開發環境)
-   DATABASE_URL="postgresql://postgres:abc123@localhost:5432/timelog_db"
-   
+   SUPABASE_DATABASE_URL="postgresql://postgres:abc123@localhost:5432/timelog_db"
+
    # 支付
    LINE_PAY_CHANNEL_ID="your-line-pay-channel-id"
    LINE_PAY_CHANNEL_SECRET="your-line-pay-secret"

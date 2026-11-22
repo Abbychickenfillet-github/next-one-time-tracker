@@ -110,7 +110,7 @@ PostgreSQL Server
 \c zeabur
 
 -- 或者直接在連接字串中指定
--- DATABASE_URL="postgresql://user:pass@host:5432/zeabur"
+-- SUPABASE_DATABASE_URL="postgresql://user:pass@host:5432/zeabur"
 ```
 
 ## 📊 總結

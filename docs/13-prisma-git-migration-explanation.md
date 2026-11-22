@@ -47,10 +47,10 @@ Invalid value ${JSON.stringify(e)} for datasource "db" provider "postgresql"
 
 ```javascript
 // 錯誤的環境變數設定
-DATABASE_URL=${JSON.stringify(e)}  // ❌ 錯誤
+SUPABASE_DATABASE_URL=${JSON.stringify(e)}  // ❌ 錯誤
 
 // 正確的環境變數設定
-DATABASE_URL=postgresql://user:password@localhost:5432/database  // ✅ 正確
+SUPABASE_DATABASE_URL=postgresql://user:password@localhost:5432/database  // ✅ 正確
 ```
 
 **解決方法：**
@@ -59,8 +59,8 @@ DATABASE_URL=postgresql://user:password@localhost:5432/database  // ✅ 正確
 # 檢查 .env 檔案
 cat .env
 
-# 確保 DATABASE_URL 格式正確
-DATABASE_URL=postgresql://postgres:abc123@localhost:5432/timelog_db
+# 確保 SUPABASE_DATABASE_URL 格式正確
+SUPABASE_DATABASE_URL=postgresql://postgres:abc123@localhost:5432/timelog_db
 ```
 
 ### 錯誤 2：`更新訂單狀態失敗，returnCode是0000成功`
@@ -249,7 +249,7 @@ SELECT * FROM "PaymentOrder" WHERE "transaction_id" = 'your_transaction_id';
 
 ```bash
 # 檢查 .env 檔案
-cat .env | grep DATABASE_URL
+cat .env | grep SUPABASE_DATABASE_URL
 
 # 測試資料庫連線
 npx prisma db push
@@ -277,7 +277,7 @@ npx prisma generate
 
 ### 錯誤解決：
 
-1. **檢查環境變數**：確保 `DATABASE_URL` 格式正確
+1. **檢查環境變數**：確保 `SUPABASE_DATABASE_URL` 格式正確
 2. **檢查訂單建立**：確保訂單成功建立到資料庫
 3. **使用 upsert**：避免找不到記錄的問題
 4. **加入日誌**：詳細記錄每個步驟的狀態
