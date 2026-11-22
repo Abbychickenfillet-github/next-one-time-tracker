@@ -93,10 +93,10 @@ export const serverConfig = {
       path: '/',
     },
   },
-  // jwt(openssl rand -base64 32)
+  // jwt：Ed25519 金鑰對，產生方式：node lib/gen-ed25519-env-key.js，把輸出貼進 .env.local 與 Vercel
   jwt: {
-    // 產生: https://www.cryptool.org/en/cto/openssl/
-    secret: '3Xtu+BRpWLoNvMtyEQKQKeO2qBXSvUZZtTVUscoN2Rs=',
+    privateKey: process.env.JWT_PRIVATE_KEY, // 簽章用，只有簽發 token 的程式會讀
+    publicKey: process.env.JWT_PUBLIC_KEY, // 驗章用
   },
   otp: {
     // 產生: https://1password.com/password-generator/

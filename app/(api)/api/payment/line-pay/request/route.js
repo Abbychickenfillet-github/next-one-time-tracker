@@ -5,7 +5,7 @@ import { requestPayment } from '@/services/line-pay.service'
 // 導入回應函式
 import { successResponse, errorResponse } from '@/lib/utils.js'
 // 導入 JWT 認證
-import { decrypt, encrypt } from '@/lib/jwt-session'
+import { decrypt, signSession } from '@/lib/jwt-session'
 import { cookies } from 'next/headers'
 // 導入 Prisma。使LINE Pay 請求階段就建立 PaymentOrder 記錄
 import prisma from '@/lib/prisma.js'
@@ -163,7 +163,7 @@ export async function POST(request) {
       }
 
       // 將訂單資料加密後存到 session
-      const orderSession = await encrypt({
+      const orderSession = await signSession({
         orderData,
         createdAt: new Date(),
         expiresAt: new Date(Date.now() + 30 * 60 * 1000), // 30分鐘後過期
