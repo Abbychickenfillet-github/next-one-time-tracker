@@ -3,50 +3,6 @@
   min-height: 100vh;
   position: relative;
   overflow-x: hidden;
-
-  &::before {
-    content: '';
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100vw;
-    height: 100vh;
-    background:
-      radial-gradient(
-        circle at 20% 80%,
-        rgba(59, 130, 246, 0.1) 0%,
-        transparent 50%
-      ),
-      radial-gradient(
-        circle at 80% 20%,
-        rgba(16, 185, 129, 0.1) 0%,
-        transparent 50%
-      ),
-      radial-gradient(
-        circle at 40% 40%,
-        rgba(139, 92, 246, 0.05) 0%,
-        transparent 50%
-      );
-    z-index: 1;
-    pointer-events: none;
-    animation: backgroundFloat 25s ease-in-out infinite;
-  }
-
-  &::after {
-    content: '';
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    width: 100vw;
-    height: 30vh;
-    background: linear-gradient(
-      to top,
-      rgba(59, 130, 246, 0.05) 0%,
-      transparent 100%
-    );
-    z-index: 1;
-    pointer-events: none;
-  }
 }
 
 .legalCard {
@@ -215,12 +171,12 @@
   margin: 1rem 0;
 
   h4 {
-    color: #15803d;
+    color: var(--legal-heading);
     margin-bottom: 1rem;
   }
 
   p {
-    color: #166534;
+    color: var(--legal-text);
     margin-bottom: 0;
   }
 }
@@ -239,12 +195,12 @@
   border-left: 4px solid #3b82f6;
 
   h4 {
-    color: #1e40af;
+    color: var(--legal-heading);
     margin-bottom: 0.5rem;
   }
 
   p {
-    color: #1e3a8a;
+    color: var(--legal-text);
     margin-bottom: 0;
   }
 }
