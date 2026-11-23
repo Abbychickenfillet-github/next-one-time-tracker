@@ -41,7 +41,6 @@ export default function useSlideDeck(deckRef, snapClass) {
     // 效果：scss 的 min-height: var(--deck-h) 讓每張投影片至少剛好填滿一個畫面
     const apply = () =>{
       const h = main.clientHeight;
-      console.count
       deck.style.setProperty('--deck-h', `${h}px`)
     }
     //style.setProperty() 是直接改標籤的屬性？這個方法在瀏覽器的標準規格中，就是透過Web IDL來宣告和定義的、但你實際寫在編輯器裡面、讓程式運作的這行代碼，則是標準的JavaScript。
@@ -92,7 +91,7 @@ export default function useSlideDeck(deckRef, snapClass) {
       // mainTop：main 上緣在螢幕上的位置（像素），當作「投影片該對齊的基準線」
       const mainTop = main.getBoundingClientRect().top
       // half：main 高度的一半，用來容忍「還沒完全對齊」的程度
-      const half = main.h / 2
+      const half = main.clientHeight / 2
       // cur：目前是第幾張。找第一張「上緣比基準線高出不超過半個畫面」的投影片：
       // 上緣離基準線的距離（s.top - mainTop）大於 -half，代表它還沒被捲過頭
       const cur = slides.findIndex(
@@ -133,10 +132,10 @@ export default function useSlideDeck(deckRef, snapClass) {
         // 必須同時：設定成可以捲，而且內容真的比框還高（+1 容忍小數點誤差）
         if (
           (oy === 'auto' || oy === 'scroll') &&
-          el.scrollHeight > el.h + 1
+          el.scrollHeight > el.clientHeight + 1
         ) {
           // atEnd：它是不是已經捲到最底（scrollTop 是已捲的距離，加上框高等於總高就到底了）
-          const atEnd = el.scrollTop + el.h >= el.scrollHeight - 1
+          const atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 1
           // 往下：還沒到底才算「它還能吃掉這次滾動」。往上：scrollTop > 0 才還能往上捲
           if (down ? !atEnd : el.scrollTop > 0) return true
         }
