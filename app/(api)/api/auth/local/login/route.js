@@ -13,6 +13,15 @@
 // - /api/auth/local/logout: 處理登出，清除認證狀態
 // - /api/auth/google/login: Google OAuth 登入
 // - /api/auth/line/login: LINE OAuth 登入
+//
+// 補充：.env.local 裡的 VERCEL_OIDC_TOKEN 跟本路由無關（登入簽 token 用的是 JWT_PRIVATE_KEY）
+// - 它是什麼：Vercel 發給「這個專案 + 這個環境（development）」的身分證 JWT（OpenID Connect），
+//   內容寫著 iss=oidc.vercel.com、sub=owner:團隊:project:專案:environment:development
+// - 誰產生：執行 `vercel env pull` 或 `vercel link` 時，Vercel CLI 自動寫進 .env.local（檔頭的 Created by Vercel CLI）
+// - 拿來做什麼：讓程式向支援 OIDC 的外部服務（AWS、GCP、Vercel AI Gateway 等）證明「我是這個 Vercel 專案」，
+//   不必把長期有效的密鑰存進 .env
+// - 有效期限很短（約 12 小時，payload 的 exp），過期就重跑 `vercel env pull` 換新
+// - 本專案目前沒有任何原始碼讀它，沒用到 OIDC 服務的話可以不管；它是登入憑證，別貼到對話或 commit
 // ========================================
 
 import { NextResponse as res } from 'next/server'

@@ -26,8 +26,39 @@ export default function LogIn() {
   const [justLoggedIn, setJustLoggedIn] = useState(false)
 
   const handleSubmit = async (e) => {
+    // 1. 擋掉瀏覽器預設的送出（e.preventDefault）
+    //    純 HTML 表單（不寫 JS）：按下送出，瀏覽器會「離開目前頁面、跳到 action 網址」把整頁換掉，
+    //    也就是整頁重新載入。method 預設是 GET，欄位會被接在網址後面（?email=...&password=...），
+    //    密碼會留在網址與瀏覽紀錄裡；而且頁面一換，React 的 state、Swal 彈窗、loader 全部歸零。
+    //    改用 JS 送出：先 preventDefault 取消這個預設跳頁，頁面留在原地，再用 axios 在背景把資料送給 API，
+    //    等回應回來後由 JS 決定要顯示什麼（Swal 提示、router.replace 跳轉）。
+    //    也就是「用 JS 接手送出」＝「不重新整理頁面」，下面所有 showLoader、Swal 都靠這點才看得到。
+    //    MDN「Using FormData Objects」的範例同樣是 submit 事件裡先 preventDefault 再 fetch
     e.preventDefault()
+
+    // 2. e.target = 「事件最初發生的那個元素」。submit 事件發生在 <form> 上，所以 e.target 就是這個 <form>
+    //    new FormData(form) 會把表單裡「有 name 屬性」的欄位一次打包(bundle)（此頁是 name="email"、name="password"）
+    //    FormData 是什麼（MDN）：把表單欄位的 name / value 建成 key/value 配對的集合，
+    //    可交給 fetch()、XMLHttpRequest.send()、navigator.sendBeacon() 送出；
+    //    送出時用的是跟表單 enctype="multipart/form-data" 相同的格式（欄位用 boundary 分隔，可以夾檔案）
+    //    - 只收「有 name 屬性」的欄位，被 disabled 的欄位或 fieldset 不會收進來（MDN）
+    //    - 讀值用 formData.get('email')：回傳該 key 的第一個值
+    //    - 送出時 Content-Type（含 boundary）由瀏覽器自動設定，自己手寫反而會讓 boundary 消失（MDN）
+    //    - 本頁只用到它的「讀值」功能：下面把值取出，再交給 login() 用 axios 以 JSON 送出，
+    //      並沒有把 FormData 本身送出去，所以這頁不會出現 multipart/form-data
+    //      （這也是這裡只簡單帶過的原因；要上傳檔案、或欄位很多想直接整包送出時，才會把 formData 直接當 body）
+    //    - 重要性：不用為每個欄位各寫一個 state 或 ref，欄位多了也只有這一行
+    //    - 傳進去的必須是 <form> 元素；若這個函式改掛在按鈕的 onClick，e.target 可能是按鈕或按鈕裡的 icon，
+    //      new FormData(按鈕) 會直接丟 TypeError。想確保拿到「掛 handler 的那個元素」用 e.currentTarget
+    //    - 放在任何 await 之前讀：FormData 是「當下的快照」，而 e.currentTarget 在第一個 await 之後會變成 null，
+    //      先讀完再 await 就不會踩到
     const formData = new FormData(e.target)
+
+    // 3. showLoader()：下面的 login 要等網路與資料庫（await），這段時間畫面不能沒反應
+    //    - 讓使用者知道「有在送」，不會以為沒點到而重複點擊，送出兩次登入請求
+    //    - 順序：先 preventDefault、先讀完 formData，最後才顯示載入畫面，因為這三件都在 await 之前同步完成
+    //      （FormData 不依賴 loader，所以放在 showLoader 前後都讀得到值，這是慣例，不是必須）
+    //    - 一定要成對：關掉的 hideLoader() 寫在下面的 finally，成功失敗都會執行，否則出錯時畫面會永遠卡在載入
     showLoader() // 開始載入時顯示
 
     try {
