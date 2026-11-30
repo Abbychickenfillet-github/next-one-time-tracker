@@ -113,7 +113,6 @@ export const AuthProvider = ({ children }) => {
         const result = response.data
         console.log('API 回應結果:', result)
         console.log('Response headers:', response.headers)
-        console.log('Cookies after login:', document.cookie)
 
         // 檢查登入是否成功
         if (result.status === 'success') {
@@ -194,24 +193,10 @@ export const AuthProvider = ({ children }) => {
         console.warn('清除 timelog localStorage 失敗或無權限，已忽略。')
       }
 
-      // 強制清除瀏覽器中的 ACCESS_TOKEN cookie（多種方式確保清除）
-      console.log('🧹 清除瀏覽器 cookie...')
-      // 清除所有可能的 cookie 組合
-      document.cookie =
-        'ACCESS_TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; domain=localhost;'
-      document.cookie =
-        'ACCESS_TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;'
-      document.cookie = 'ACCESS_TOKEN=; max-age=0; path=/; domain=localhost;'
-      document.cookie = 'ACCESS_TOKEN=; max-age=0; path=/;'
-      document.cookie =
-        'ACCESS_TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; domain=localhost; secure;'
-      document.cookie =
-        'ACCESS_TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; secure;'
-
-      document.cookie =
-        'ACCESS_TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; domain=localhost; httpOnly;'
-      document.cookie =
-        'ACCESS_TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; httpOnly;'
+      // 注意：這裡不能用 document.cookie 清除 ACCESS_TOKEN／REFRESH_TOKEN。
+      // 兩顆都是 httpOnly cookie，JavaScript 讀不到也刪不掉（瀏覽器會忽略這類寫入，issue #20）。
+      // 清除由後端負責：下面的 /auth/local/logout 會用 Set-Cookie 刪掉它們，
+      // 並在資料庫把 Refresh Token 標記為作廢。
 
       // 向後端發送登出請求
       const response = await axios.post('/auth/local/logout')
@@ -298,74 +283,17 @@ export const AuthProvider = ({ children }) => {
     }
 
     try {
-      console.log('🔍use-auth.js Line 272 開始檢查認證狀態...')
-      console.log('📍 use-auth.js Line 273 當前路徑:', pathname)
-      console.log('🍪 use-auth.js Line 274 Cookie:', document.cookie)
-      console.log('🔐 use-auth.js Line 275 當前 isAuth:', auth.isAuth)
-      console.log('⏳ use-auth.js Line 276 當前 isLoading:', auth.isLoading)
-      console.log('✅ 當前 hasChecked:', auth.hasChecked)
-      console.log('🛡️ 受保護路由:', protectedRoutes)
-      console.log('🔍 是否在受保護路由:', protectedRoutes.includes(pathname))
-      console.log(
-        '🍪 是否有 ACCESS_TOKEN:',
-        document.cookie.includes('ACCESS_TOKEN')
-      )
-
-      // 檢查是否在受保護路由且沒有token
-      console.log('🔍 檢查受保護路由條件...')
-      if (
-        protectedRoutes.includes(pathname) &&
-        !document.cookie.includes('ACCESS_TOKEN')
-      ) {
-        console.log('⚠️ 沒有 token 且在受保護路由，跳轉登入')
-        setAuth((prev) => ({ ...prev, isLoading: false, hasChecked: true }))
-        router.push(loginRoute)
-        return
-      }
-      console.log('✅ 通過受保護路由檢查')
-
-      // 檢查是否已登入但嘗試訪問登入/註冊頁面
-      console.log('🔍 檢查已登入用戶阻擋路由條件...')
-      if (
-        document.cookie.includes('ACCESS_TOKEN') &&
-        loggedInBlockedRoutes.includes(pathname)
-      ) {
-        console.log(
-          '⚠️ 已登入用戶嘗試訪問登入頁面，但先不跳轉，等待認證檢查完成'
-        )
-        console.log('🍪 use-auth.js Line 290 Cookie 內容:', document.cookie)
-        console.log('📍  use-auth.js Line 291 當前路徑:', pathname)
-        console.log(
-          '🚫  use-auth.js Line 292 被阻擋的路由:',
-          loggedInBlockedRoutes
-        )
-        // 不立即跳轉，讓認證檢查完成後再處理
-        // setAuth(prev => ({ ...prev, isLoading: false, hasChecked: true }))
-        // router.push('/dashboard')
-        // return
-      }
-      console.log('✅ 通過已登入用戶阻擋路由檢查')
-
-      // 如果沒有 ACCESS_TOKEN，直接返回
-      if (!document.cookie.includes('ACCESS_TOKEN')) {
-        console.log('❌ 沒有 ACCESS_TOKEN')
-        console.log('🍪 完整 Cookie 內容:', document.cookie)
-        console.log(
-          '🔍 檢查 ACCESS_TOKEN 是否存在:',
-          document.cookie.includes('ACCESS_TOKEN')
-        )
-        setAuth((prev) => ({ ...prev, isLoading: false, hasChecked: true }))
-        return
-      }
-
-      // 向後端驗證 token 有效性
-      console.log('🔍 向後端驗證 token...')
+      // 不在前端讀 cookie 判斷登入（issue #20）：
+      // ACCESS_TOKEN 是 httpOnly cookie，JavaScript 的 document.cookie 看不到它，
+      // 用 document.cookie.includes('ACCESS_TOKEN') 判斷恆為 false，會把「已登入」誤判成未登入。
+      // 正確做法是直接問後端：同源請求時瀏覽器會自動帶上 httpOnly cookie，由後端驗證簽章後回覆。
+      // Access Token（15 分鐘）過期時，axios 的回應攔截器會自動呼叫 /auth/refresh 換發，再重送這個請求。
       const response = await axios.get('/auth/verify')
 
       if (response.status === 200) {
         const result = response.data
         if (result.status === 'success') {
-          console.log('✅ Token 有效，設置為已登入狀態')
+          // 後端確認 token 有效：設置為已登入狀態
           setAuth((prev) => ({
             ...prev,
             isAuth: true,
@@ -376,7 +304,6 @@ export const AuthProvider = ({ children }) => {
 
           // 如果已登入但當前在登入/註冊頁面，跳轉到 dashboard
           if (loggedInBlockedRoutes.includes(pathname)) {
-            console.log('🔄 已登入用戶在登入頁面，跳轉到 dashboard')
             router.push('/dashboard')
           }
         } else {
@@ -386,10 +313,13 @@ export const AuthProvider = ({ children }) => {
         throw new Error(`Token 驗證失敗: ${response.status}`)
       }
     } catch (error) {
-      console.error('檢查認證失敗:', error)
-      // 清除無效的 cookie
-      document.cookie =
-        'ACCESS_TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;'
+      // 沒登入，或 Access Token 與 Refresh Token 都失效時，後端回 401，
+      // axios 對非 2xx 的回應會丟出錯誤，所以會來到這裡，視為未登入。
+      // 不需要在前端清除 cookie：httpOnly cookie 前端本來就刪不掉，過期與清除由後端負責。
+      console.warn(
+        '檢查認證失敗（視為未登入）:',
+        error?.response?.status ?? error?.message
+      )
       setAuth((prev) => ({
         ...prev,
         isAuth: false,
@@ -405,7 +335,6 @@ export const AuthProvider = ({ children }) => {
   }, [
     auth.hasChecked,
     auth.isLoading,
-    auth.isAuth,
     pathname,
     router,
     protectedRoutes,
@@ -418,14 +347,7 @@ export const AuthProvider = ({ children }) => {
   // ========================================
   // 🚀 頁面載入時立即檢查認證狀態
   useEffect(() => {
-    // 一進入主頁就檢查是否有登入
-    console.log('🚀 頁面載入，開始檢查認證狀態...')
-    console.log('🍪 當前 Cookie:', document.cookie)
-    console.log(
-      '🔍 是否有 ACCESS_TOKEN:',
-      document.cookie.includes('ACCESS_TOKEN')
-    )
-
+    // 一進入主頁就向後端確認是否已登入（不在前端讀 cookie，原因見 handleCheckAuth）
     handleCheckAuth()
   }, [handleCheckAuth]) // 依賴 handleCheckAuth
 
