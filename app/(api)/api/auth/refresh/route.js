@@ -14,6 +14,13 @@
 // cookie 是 strict，別的網站發來的請求不會帶，所以不需要另外的 CSRF token。
 //
 // 注意：這支用到 Prisma，要跑在 Node runtime，不要搬到 Edge middleware。
+//
+// 這支 API 會回的 HTTP 狀態碼：
+// | 狀態碼                    | 意思                                                              |
+// | 200 OK                    | 成功，新的 ACCESS_TOKEN 與 REFRESH_TOKEN 已經寫進 cookie          |
+// | 401 Unauthorized（未授權）| 沒有、無效、過期或已被使用過的 Refresh Token，或帳號被停用，要重新登入 |
+// | 409 Conflict（衝突）      | 這顆 Refresh Token 剛被另一個請求換掉了（常見於兩個分頁同時換發），前端重送原請求即可 |
+// | 500 Internal Server Error | 伺服器發生意外錯誤，例如資料庫連不上                              |
 // ========================================
 
 import { NextResponse as res } from 'next/server' // Next.js 的回應物件

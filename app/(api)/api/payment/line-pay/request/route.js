@@ -73,6 +73,10 @@ export async function POST(request) {
 
     if (!userId) {
       console.error('❌ 未登入或授權失敗')
+      // 回 HTTP 401 Unauthorized（未授權）：請求沒有帶有效的 Access Token，
+      // 原因是沒登入，或 15 分鐘的 Access Token 已過期。
+      // 前端收到 401 會先自動呼叫 /api/auth/refresh 換發新 token 再重送；換發也失敗才當作「未登入」。
+      // （以前這裡回 200，前端分不出「沒登入」與「成功」，所以無法自動換發）
       return errorResponse(res, { message: '未登入或授權失敗' }, 401)
     }
 

@@ -4,7 +4,8 @@ import { refreshOnce, shouldTryRefresh } from '@/lib/auth-refresh' // Access Tok
 // 後端callAPI的路徑被封裝過
 
 /**
- * 包裝 fetch：回 401（Access Token 過期）時，先換發一次 token，成功就把同一個請求再送一次
+ * 包裝 fetch：回 401（Unauthorized，未授權：Access Token 不存在或已過期）時，
+ * 先換發一次 token，成功就把同一個請求再送一次
  * @param {string} url 請求網址
  * @param {RequestInit} options fetch 的設定（method、headers、body、credentials…）
  * @returns {Promise<Response>} 最後一次請求的回應

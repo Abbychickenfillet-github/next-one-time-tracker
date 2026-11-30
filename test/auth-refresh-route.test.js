@@ -1,7 +1,9 @@
 // ========================================
 // 測試：POST /api/auth/refresh（app/(api)/api/auth/refresh/route.js）
 // ========================================
-// 重點：狀態碼的對應（200 / 401 / 409 / 500），以及什麼情況要刪 cookie
+// 重點：狀態碼的對應，以及什麼情況要刪 cookie
+// HTTP 狀態碼：200 OK 成功；401 Unauthorized（未授權）要重新登入；
+// 409 Conflict（衝突）剛被另一個請求換掉，重送即可；500 Internal Server Error 伺服器意外錯誤
 // 這裡把 Next.js、回應函式、換發流程都換成假的，只檢查路由自己的判斷
 import { jest } from '@jest/globals'
 
