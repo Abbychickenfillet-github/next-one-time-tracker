@@ -452,7 +452,7 @@
 >  * 解密JWT Session
 >  * @param {String} session JWT Session
 >  */
-> export async function decrypt(session) {
+> export async function verifyToken(session) {
 >   try {
 >     // jwtVerify 返回完整的 JWT 對象，包含 payload、header、signature 等信息
 >     // 之前只返回 payload，但現在需要完整的 result 對象
@@ -518,7 +518,7 @@
 >  */
 > export async function updateSession(cookieName = 'ACCESS_TOKEN') {
 >   const session = (await cookies()).get(cookieName)?.value
->   const payload = await decrypt(session)
+>   const payload = await verifyToken(session)
 >
 >   if (!session || !payload) {
 >     return null
@@ -552,7 +552,7 @@
 > | 函數名稱          | 功能                 | 參數                           | 返回值         |
 > | ----------------- | -------------------- | ------------------------------ | -------------- |
 > | `signSession()`   | JWT 加密簽名         | `payload`, `exp`               | JWT token 字串 |
-> | `decrypt()`       | JWT 解密驗證         | `session`                      | JWT 完整物件   |
+> | `verifyToken()`   | JWT 解密驗證         | `session`                      | JWT 完整物件   |
 > | `createSession()` | 創建並設置 Cookie    | `payload`, `exp`, `cookieName` | 無             |
 > | `updateSession()` | 更新 Cookie 過期時間 | `cookieName`                   | 無             |
 > | `deleteSession()` | 刪除 Cookie          | `cookieName`                   | 無             |

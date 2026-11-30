@@ -15,11 +15,12 @@ res.cookie('accessToken', accessToken, {
   secure: process.env.NODE_ENV === 'production',
   sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
   maxAge: 3 * 24 * 60 * 60 * 1000, // 3 days
-  path: '/'
+  path: '/',
 })
 
 // Express.js 中間件驗證
-const token = req.cookies.accessToken || req.headers.authorization?.split(' ')[1]
+const token =
+  req.cookies.accessToken || req.headers.authorization?.split(' ')[1]
 const decoded = jwt.verify(token, accessTokenSecret)
 req.user = decoded // 直接將用戶資料存到 req.user
 ```
@@ -29,7 +30,7 @@ req.user = decoded // 直接將用戶資料存到 req.user
 ```javascript
 // Next.js 後端設置 Cookie
 const cookie = (await cookies()).get('ACCESS_TOKEN')?.value
-const session = await decrypt(cookie)
+const session = await verifyToken(cookie)
 const userId = session?.payload?.userId
 ```
 
@@ -63,15 +64,15 @@ graph TD
 
 ## 📊 詳細差異分析
 
-| 特性           | Cookie 認證 (Express.js)      | Session 認證 (Next.js)            |
-| ------------ | --------------------------- | ------------------------------- |
+| 特性           | Cookie 認證 (Express.js)    | Session 認證 (Next.js)          |
+| -------------- | --------------------------- | ------------------------------- |
 | **Token 存儲** | `req.cookies.accessToken`   | `cookies().get('ACCESS_TOKEN')` |
-| **解析方式**     | `jwt.verify(token, secret)` | `decrypt(cookie)`               |
-| **用戶資料**     | `req.user.user_id`          | `session.payload.userId`        |
-| **中間件**      | 需要 `authenticate` 中間件       | 每個 API 自行處理                     |
-| **錯誤處理**     | 中間件統一處理                     | 每個 API 自行處理                     |
-| **性能**       | 較快（中間件快取）                   | 較慢（每次解密）                        |
-| **安全性**      | 中等                          | 較高（額外加密層）                       |
+| **解析方式**   | `jwt.verify(token, secret)` | `verifyToken(cookie)`           |
+| **用戶資料**   | `req.user.user_id`          | `session.payload.userId`        |
+| **中間件**     | 需要 `authenticate` 中間件  | 每個 API 自行處理               |
+| **錯誤處理**   | 中間件統一處理              | 每個 API 自行處理               |
+| **性能**       | 較快（中間件快取）          | 較慢（每次解密）                |
+| **安全性**     | 中等                        | 較高（額外加密層）              |
 
 ## 🔐 安全性對比
 
@@ -93,7 +94,7 @@ graph TD
 
 ```javascript
 // ✅ 優點
-- 額外的加密層（decrypt 函數）
+- 額外的加密層（verifyToken 函數）
 - 每次 API 調用都重新驗證
 - 更細粒度的權限控制
 
@@ -111,36 +112,36 @@ graph TD
 // 1. 登入設置 Cookie
 router.post('/login', async (req, res) => {
   const { email, password } = req.body
-  
+
   // 驗證用戶
   const user = await validateUser(email, password)
-  
+
   // 生成 JWT
   const token = jwt.sign(
     { user_id: user.user_id, email: user.email },
     process.env.ACCESS_TOKEN_SECRET,
     { expiresIn: '3d' }
   )
-  
+
   // 設置 Cookie
   res.cookie('accessToken', token, {
     httpOnly: false,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
-    maxAge: 3 * 24 * 60 * 60 * 1000
+    maxAge: 3 * 24 * 60 * 60 * 1000,
   })
-  
+
   res.json({ status: 'success', data: { accessToken: token } })
 })
 
 // 2. 中間件驗證
 export default function authenticate(req, res, next) {
   const token = req.cookies.accessToken
-  
+
   if (!token) {
     return res.status(401).json({ message: '沒有存取令牌' })
   }
-  
+
   try {
     const decoded = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET)
     req.user = decoded // 直接存到 req.user
@@ -164,26 +165,26 @@ router.get('/profile', authenticate, (req, res) => {
 // 1. 登入設置 Cookie (在 API Route 中)
 export async function POST(request) {
   const { email, password } = await request.json()
-  
+
   // 驗證用戶
   const user = await validateUser(email, password)
-  
+
   // 生成 JWT
   const token = jwt.sign(
     { userId: user.user_id, email: user.email },
     process.env.ACCESS_TOKEN_SECRET,
     { expiresIn: '3d' }
   )
-  
+
   // 設置 Cookie
   const response = NextResponse.json({ status: 'success' })
   response.cookies.set('ACCESS_TOKEN', token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
-    maxAge: 3 * 24 * 60 * 60 * 1000
+    maxAge: 3 * 24 * 60 * 60 * 1000,
   })
-  
+
   return response
 }
 
@@ -191,15 +192,15 @@ export async function POST(request) {
 export async function PUT(request) {
   // 讀取 Cookie
   const cookie = (await cookies()).get('ACCESS_TOKEN')?.value
-  
+
   // 解密得到 session
-  const session = await decrypt(cookie)
-  
+  const session = await verifyToken(cookie)
+
   // 驗證用戶身份
   if (!session?.payload?.userId) {
     return NextResponse.json({ message: '授權失敗' }, { status: 401 })
   }
-  
+
   // 使用 userId
   const userId = session.payload.userId
   // ... 處理邏輯
@@ -239,6 +240,3 @@ export async function PUT(request) {
 - **選擇依據**：根據專案需求、安全要求、性能要求來決定
 
 兩種方式都是有效的認證機制，關鍵是選擇適合你專案需求的方式。
-
-
-

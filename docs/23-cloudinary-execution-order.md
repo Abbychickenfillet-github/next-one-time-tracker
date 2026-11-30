@@ -25,7 +25,7 @@ Next.js 應用啟動
     ↓
 API 路由開始執行
     ↓
-檢查認證 (cookies, decrypt)
+檢查認證 (cookies, verifyToken)
     ↓
 解析 FormData
     ↓
@@ -127,21 +127,3 @@ Cloudinary Upload Stream
 2. **檔案大小**: 遵守設定的限制 (頭貼 2MB, 一般圖片 5MB)
 3. **錯誤處理**: 每個階段都有適當的錯誤處理
 4. **記憶體管理**: 使用 Stream 避免大檔案載入記憶體
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

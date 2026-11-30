@@ -90,6 +90,9 @@ export const AuthProvider = ({ children }) => {
   // ========================================
   // 功能：處理用戶登入
   // 參數：email（郵箱）、password（密碼）
+  // useCallback：把函式「記憶」起來，deps(這裡是 [router])沒變就回傳同一個函式參考(same reference)。
+  // 意義：此函式會透過 Context value 傳給一堆子組件，參考穩定可減少不必要的 re-render；
+  // 對下面的 handleCheckAuth 更關鍵——它被放進 useEffect 的 deps，參考不穩就會每次 render 都重跑 → 無限迴圈。
   const login = useCallback(
     async (email, password) => {
       try {
@@ -97,7 +100,7 @@ export const AuthProvider = ({ children }) => {
         console.log('📧 登入 email:', email)
         console.log('🔑 登入 password:', password ? '[已隱藏]' : '未提供')
 
-        // 向後端發送登入請求
+        // 向後端發送登入請求，axios是2014年Matt Zabriskie 發布的promise-based HTTP client (瀏覽器跟NodeJS都可以跑)
         const response = await axios.post('/auth/local/login', {
           email,
           password,
@@ -117,6 +120,9 @@ export const AuthProvider = ({ children }) => {
           console.log('✅ 前端登入成功，設定狀態...')
 
           // 登入成功後，直接設置認證狀態
+          // prev是React傳進來的最新state, 你return新的state
+          // 「沒看到 return」是因為箭頭函式 (prev) => ({ ... }) 用「小括號包大括號」= 隱式 return 這個物件，
+          // 那個物件就是回傳的新 state；跟第 318 行那個 return（提早結束函式的 early return）無關。
           setAuth((prev) => ({
             ...prev,
             isAuth: true,
@@ -201,6 +207,7 @@ export const AuthProvider = ({ children }) => {
         'ACCESS_TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; domain=localhost; secure;'
       document.cookie =
         'ACCESS_TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; secure;'
+
       document.cookie =
         'ACCESS_TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; domain=localhost; httpOnly;'
       document.cookie =
@@ -425,7 +432,8 @@ export const AuthProvider = ({ children }) => {
   // ========================================
   // 📤 返回 Context Provider
   // ========================================
-  // 將認證相關的狀態和函數提供給子組件使用
+  // 將認證相關的狀態和函數提供給子組件使用 
+  // AuthConext是來自react的createContext
   return (
     <AuthContext.Provider
       value={{

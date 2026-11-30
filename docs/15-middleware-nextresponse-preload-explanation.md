@@ -308,7 +308,7 @@ import Image from 'next/image'
 ```javascript
 // middleware.js
 import { NextResponse } from 'next/server'
-import { decrypt } from '@/lib/jwt-session'
+import { verifyToken } from '@/lib/jwt-session'
 import { cookies } from 'next/headers'
 
 const protectedRoutes = ['/dashboard']
@@ -320,7 +320,7 @@ export default async function middleware(req) {
   const isPublicRoute = publicRoutes.includes(path)
 
   const cookie = (await cookies()).get('ACCESS_TOKEN')?.value
-  const session = await decrypt(cookie)
+  const session = await verifyToken(cookie)
 
   // 保護路由檢查
   if (isProtectedRoute && !session?.payload?.userId) {

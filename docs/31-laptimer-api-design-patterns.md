@@ -155,7 +155,7 @@ if (!cookie) {
 }
 
 // 解密 JWT Token 取得用戶資訊
-const session = await decrypt(cookie)
+const session = await verifyToken(cookie)
 if (!session?.payload?.userId) {
   return NextResponse.json(
     { status: 'error', message: '未授權訪問' },
