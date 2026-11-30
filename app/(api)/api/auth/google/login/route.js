@@ -4,7 +4,7 @@ import { NextResponse as res } from 'next/server'
 import { googleLoginAuth } from '@/services/google.service.js'
 // 導入回應函式
 import { successResponse, errorResponse } from '@/lib/utils.js'
-import { createSession } from '@/lib/jwt-session'
+import { startLoginSession } from '@/lib/auth-session'
 
 export async function POST(request) {
   // 取得新增的資料
@@ -16,9 +16,10 @@ export async function POST(request) {
 
   // API回應
   if (data?.status === 'success') {
-    const payload = { userId: data?.payload?.user?.id }
-    // 建立jwt session(Access Token) 並設定有效期限為3天
-    await createSession(payload, '3d', 'ACCESS_TOKEN')
+    // 目前 User 資料表的主鍵是 user_id；舊程式碼用 id，所以兩個都試（?? 左邊是空值才用右邊）
+    const userId = data?.payload?.user?.user_id ?? data?.payload?.user?.id
+    // 同時發 Access Token（JWT，15 分鐘）與 Refresh Token（隨機字串，30 天）
+    await startLoginSession(userId, request.headers.get('user-agent'))
     // 回應成功
     return successResponse(res, data.payload)
   } else {

@@ -109,6 +109,9 @@
     "setupFilesAfterEnv": [
       "jest-extended/all"
     ],
+    "moduleNameMapper": {
+      "^@/(.*)$": "<rootDir>/$1"
+    },
     "coveragePathIgnorePatterns": [
       "/node_modules/"
     ]

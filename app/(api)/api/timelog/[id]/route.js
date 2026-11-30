@@ -20,7 +20,7 @@ export async function DELETE(request, { params }) {
     // ========================================
     if (!session?.payload?.userId) {
       const error = { message: '授權失敗，沒有存取令牌' }
-      return errorResponse(res, error)
+      return errorResponse(res, error, 401)
     }
 
     // ========================================

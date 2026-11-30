@@ -31,7 +31,7 @@ export const POST = async (req) => {
   const session = await verifyToken(cookie)
 
   if (!session?.payload?.userId) {
-    return errorResponse(res, { message: '授權失敗，沒有存取令牌' })
+    return errorResponse(res, { message: '授權失敗，沒有存取令牌' }, 401)
   }
 
   // 取得使用者id，從session.payload.userId取得(透過JWT解碼)

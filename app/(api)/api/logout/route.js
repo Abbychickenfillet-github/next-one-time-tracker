@@ -1,5 +1,6 @@
 import { NextResponse as res } from 'next/server'
 import { verifyToken, deleteSession } from '@/lib/jwt-session'
+import { revokeRefreshToken, clearRefreshCookie } from '@/lib/refresh-token'
 import { cookies } from 'next/headers'
 import { successResponse, errorResponse, corsHeaders } from '@/lib/utils'
 
@@ -9,6 +10,11 @@ import { successResponse, errorResponse, corsHeaders } from '@/lib/utils'
  */
 export async function POST() {
   try {
+    // 先作廢 Refresh Token（資料庫標記作廢 + 刪 cookie）。
+    // 放在最前面：Access Token 只有 15 分鐘，使用者常在它過期後才按登出，
+    // 這時下面會因為沒有 ACCESS_TOKEN 提早 return，Refresh Token 就沒機會被作廢
+    await revokeRefreshToken()
+
     // 獲取 ACCESS_TOKEN cookie
     const cookie = (await cookies()).get('ACCESS_TOKEN')?.value
 
@@ -42,6 +48,7 @@ export async function POST() {
     // 即使發生錯誤，也嘗試清除 cookie
     try {
       await deleteSession('ACCESS_TOKEN')
+      await clearRefreshCookie() // 資料庫作廢失敗時，至少把瀏覽器的 Refresh Token cookie 刪掉
     } catch (deleteError) {
       console.error('清除 cookie 時發生錯誤:', deleteError)
     }

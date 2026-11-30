@@ -1,6 +1,23 @@
 import useSWR from 'swr'
 import useSWRMutation from 'swr/mutation'
+import { refreshOnce, shouldTryRefresh } from '@/lib/auth-refresh' // Access Token 過期時自動換發
 // 後端callAPI的路徑被封裝過
+
+/**
+ * 包裝 fetch：回 401（Access Token 過期）時，先換發一次 token，成功就把同一個請求再送一次
+ * @param {string} url 請求網址
+ * @param {RequestInit} options fetch 的設定（method、headers、body、credentials…）
+ * @returns {Promise<Response>} 最後一次請求的回應
+ */
+const fetchWithRefresh = async (url, options) => {
+  const response = await fetch(url, options) // 第一次送出
+  // 不是 401，或這個網址（例如登入）不適合換發：直接回傳
+  if (response.status !== 401 || !shouldTryRefresh(url)) return response
+  // 換發成功（或別的分頁剛換好）：用新的 cookie 重送一次；body 是字串或 FormData，可以重複使用
+  if (await refreshOnce()) return fetch(url, options)
+  // 換發失敗：把原本的 401 原樣交給呼叫者，讓畫面當作「未登入」處理
+  return response
+}
 // 檢查value是否為JSON字串
 const isJsonString = (value) => {
   try {
@@ -68,7 +85,7 @@ export const mutateFetcher =
       fetchUrl = `${url}${id ? `/${id}` : ''}`
     }
 
-    return fetch(fetchUrl, {
+    return fetchWithRefresh(fetchUrl, {
       method,
       // 讓fetch能夠傳送cookie, set withCredentials
       credentials: 'include',
@@ -88,7 +105,7 @@ export const fetcher = (...args) => {
   let fetchUrl = args[0]
   const method = 'GET'
 
-  return fetch(fetchUrl, {
+  return fetchWithRefresh(fetchUrl, {
     // 讓fetch能夠傳送cookie, set withCredentials
     credentials: 'include',
     method,

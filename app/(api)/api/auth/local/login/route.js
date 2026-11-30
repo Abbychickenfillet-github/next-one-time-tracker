@@ -31,7 +31,7 @@ import { cookies } from 'next/headers'
 import { login } from '@/services/auth.service'
 // 導入回應函式
 import { errorResponse } from '@/lib/utils.js'
-import { createSession } from '@/lib/jwt-session'
+import { startLoginSession } from '@/lib/auth-session'
 
 export async function POST(request) {
   // 取得新增的資料
@@ -45,8 +45,9 @@ export async function POST(request) {
   if (data?.status === 'success') {
     const payload = { userId: data?.payload?.user?.user_id }
 
-    // 建立jwt session(Access Token) 並設定有效期限為3天
-    await createSession(payload, '3d', 'ACCESS_TOKEN')
+    // 同時發 Access Token（JWT，15 分鐘）與 Refresh Token（隨機字串，30 天）
+    // Access Token 過期後，前端會自動呼叫 /api/auth/refresh 換新的，不用重新登入
+    await startLoginSession(payload.userId, request.headers.get('user-agent'))
 
     // 直接返回 JSON 響應，不覆蓋 cookie
     return res.json({ status: 'success', data: data.payload }, { status: 200 })

@@ -70,6 +70,8 @@ model User {
   //關聯session模型/資料表
   sessions          Session[]
   // 這代表一位使用者可以擁有多筆Session紀錄，語法上不需要再補充其他符號。使用陣列符號：代表一對多的關係，一位使用者可以擁有多筆相關紀錄
+  // 一位使用者可以有多筆 Refresh Token（每個裝置／每次登入一組），見下方 RefreshToken 模型
+  refreshTokens     RefreshToken[]
   @@index([email])
   @@index([googleUid])
   @@index([lineUid])
@@ -147,5 +149,23 @@ model Session {
   @@index([user_id]) // 索引：用戶ID，用於查詢用戶的所有會話
   @@index([expires_at])
 
-  // 設定索引能加速查詢，尤其是當我們需要查找特定用戶的會話或過期的會話時。這些索引能夠提高資料庫在處理大量資料時的效率。但過多的索引會拖慢寫入效能，資料庫通常將索引結構例如是B-tree,儲存在儲存裝置上，當寫入資料時，資料庫不只要寫入表格本身，還必須同步更新所有相關的索引結構。這意味著每次寫入都伴隨著多次的隨機I/O操作，在硬體層面會增加磁碟或記憶體的負擔，進而拖慢整體的寫入速度 
+  // 設定索引能加速查詢，尤其是當我們需要查找特定用戶的會話或過期的會話時。這些索引能夠提高資料庫在處理大量資料時的效率。但過多的索引會拖慢寫入效能，資料庫通常將索引結構例如是B-tree,儲存在儲存裝置上，當寫入資料時，資料庫不只要寫入表格本身，還必須同步更新所有相關的索引結構。這意味著每次寫入都伴隨著多次的隨機I/O操作，在硬體層面會增加磁碟或記憶體的負擔，進而拖慢整體的寫入速度
+}
+
+// Refresh Token：登入後發給瀏覽器的「長效換票憑證」（30 天）
+// 瀏覽器 cookie 存的是隨機字串明文；這張表只存它的 SHA-256 雜湊，資料庫外洩時拿不到可用的 token
+model RefreshToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash") // 隨機字串的 SHA-256；唯一，用它查詢
+  familyId  String    @map("family_id") @db.Uuid // 同一次登入換出來的整串 token 共用；偵測到盜用時整組作廢
+  expiresAt DateTime  @map("expires_at") // 到期時間
+  revokedAt DateTime? @map("revoked_at") // 有值＝已作廢（用過被輪替、或登出、或整組作廢）
+  userAgent String?   @map("user_agent") // 登入時的瀏覽器資訊，之後想做「裝置清單」會用到
+  createdAt DateTime  @default(now()) @map("created_at")
+  user      User      @relation(fields: [userId], references: [user_id], onDelete: Cascade)
+
+  @@index([userId]) // 查某位使用者的所有 token
+  @@index([familyId]) // 整組作廢時用
+  @@index([expiresAt]) // 清理過期資料時用
 }

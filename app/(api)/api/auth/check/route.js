@@ -36,7 +36,7 @@ export async function GET() {
 
     if (!session?.payload?.userId) {
       const error = { message: '授權失敗，沒有存取令牌' }
-      return errorResponse(res, error)
+      return errorResponse(res, error, 401)
     }
 
     // 取得使用者id，從session.payload.userId取得(透過JWT解碼)

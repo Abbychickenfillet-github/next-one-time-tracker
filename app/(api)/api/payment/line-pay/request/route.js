@@ -73,7 +73,7 @@ export async function POST(request) {
 
     if (!userId) {
       console.error('❌ 未登入或授權失敗')
-      return errorResponse(res, { message: '未登入或授權失敗' })
+      return errorResponse(res, { message: '未登入或授權失敗' }, 401)
     }
 
     // 檢查用戶是否已經有有效的付費訂閱

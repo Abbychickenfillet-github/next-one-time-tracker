@@ -41,7 +41,7 @@ export async function GET() {
     if (!session?.payload?.userId) {
       console.log('❌ 認證失敗：沒有有效的用戶 ID')
       const error = { message: '授權失敗，沒有存取令牌' }
-      return errorResponse(res, error)
+      return errorResponse(res, error, 401)
     }
 
     // ========================================
