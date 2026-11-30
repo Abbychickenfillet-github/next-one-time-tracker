@@ -1,5 +1,5 @@
 import { NextResponse as res } from 'next/server'
-import { decrypt, deleteSession } from '@/lib/jwt-session'
+import { verifyToken, deleteSession } from '@/lib/jwt-session'
 import { cookies } from 'next/headers'
 import { successResponse, errorResponse, corsHeaders } from '@/lib/utils'
 
@@ -18,7 +18,7 @@ export async function POST() {
     }
 
     // 解密並驗證 token
-    const session = await decrypt(cookie)
+    const session = await verifyToken(cookie)
 
     // 如果 token 無效，清除 cookie 並返回成功
     if (!session?.payload?.userId) {

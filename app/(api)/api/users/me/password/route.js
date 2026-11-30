@@ -1,5 +1,5 @@
 import { NextResponse as res } from 'next/server'
-import { decrypt } from '@/lib/jwt-session'
+import { verifyToken } from '@/lib/jwt-session'
 import { cookies } from 'next/headers'
 
 // 導入服務層的類別
@@ -32,9 +32,9 @@ export async function PUT(request) {
   // ========================================
   // 🔓 3. 解密 JWT Token 取得用戶資訊
   // ========================================
-  // 使用 decrypt 函數解密 JWT Token
+  // 使用 verifyToken 函數解密 JWT Token
   // 解密後會得到包含用戶資訊的 session 物件
-  const session = await decrypt(cookie)
+  const session = await verifyToken(cookie)
   console.log('解密後的 session:', session ? '成功' : '失敗')
 
   // ========================================

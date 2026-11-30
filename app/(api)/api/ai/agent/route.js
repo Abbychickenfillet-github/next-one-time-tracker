@@ -1,7 +1,7 @@
 import { NextResponse as res } from 'next/server'
 import { cookies } from 'next/headers'
 import { successResponse, errorResponse } from '@/lib/utils.js'
-import { decrypt } from '@/lib/jwt-session'
+import { verifyToken } from '@/lib/jwt-session'
 import prisma from '@/lib/prisma.js'
 import { GoogleGenAI } from '@google/genai'
 // import { checkRateLimit } from '@/lib/rate-limit.js'
@@ -211,7 +211,7 @@ export async function POST(request) {
       try {
         const token = cookies().get('ACCESS_TOKEN')?.value
         if (token) {
-          const decrypted = await decrypt(token)
+          const decrypted = await verifyToken(token)
           const userId = decrypted?.userId
 
           if (userId === userInfo.id) {

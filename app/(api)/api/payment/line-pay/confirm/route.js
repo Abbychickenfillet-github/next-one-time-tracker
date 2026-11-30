@@ -6,7 +6,7 @@ import { confirmPayment } from '@/services/line-pay.service.js'
 import { successResponse, errorResponse } from '@/lib/utils.js'
 import prisma from '@/lib/prisma.js'
 // 導入 JWT 認證
-import { decrypt } from '@/lib/jwt-session'
+import { verifyToken } from '@/lib/jwt-session'
 import { cookies } from 'next/headers'
 
 export async function GET(request) {
@@ -25,7 +25,7 @@ export async function GET(request) {
   try {
     const cookie = (await cookies()).get('ACCESS_TOKEN')?.value
     if (cookie) {
-      const session = await decrypt(cookie)
+      const session = await verifyToken(cookie)
       userId = session?.payload?.userId
       console.log('👤 從 session 取得用戶 ID:', userId)
       console.log('🔍 完整 session 內容:', session)
@@ -40,7 +40,7 @@ export async function GET(request) {
   try {
     const pendingOrderCookie = (await cookies()).get('PENDING_ORDER')?.value
     if (pendingOrderCookie) {
-      const pendingOrderSession = await decrypt(pendingOrderCookie)
+      const pendingOrderSession = await verifyToken(pendingOrderCookie)
       pendingOrderData = pendingOrderSession?.payload?.orderData
       console.log('📋 從 session 取得待處理訂單資料:', pendingOrderData)
 

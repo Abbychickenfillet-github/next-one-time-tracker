@@ -2,7 +2,7 @@
 import { NextResponse } from 'next/server'
 import { successResponse, errorResponse } from '@/lib/utils.js'
 import prisma from '@/lib/prisma.js'
-import { decrypt } from '@/lib/jwt-session'
+import { verifyToken } from '@/lib/jwt-session'
 import { cookies } from 'next/headers'
 
 export async function GET() {
@@ -13,7 +13,7 @@ export async function GET() {
       return errorResponse(NextResponse, { message: '未登入' }, 401)
     }
 
-    const session = await decrypt(cookie)
+    const session = await verifyToken(cookie)
     const userId = session?.payload?.userId
 
     console.log('🔑 JWT Session:', session)

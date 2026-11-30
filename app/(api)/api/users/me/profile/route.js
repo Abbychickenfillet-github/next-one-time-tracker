@@ -1,5 +1,5 @@
 import { NextResponse as res } from 'next/server'
-import { decrypt } from '@/lib/jwt-session'
+import { verifyToken } from '@/lib/jwt-session'
 import { cookies } from 'next/headers'
 
 // 導入服務層的類別
@@ -15,7 +15,7 @@ export async function PUT(request) {
 
   // 從cookie中的ACCESS_TOKEN中取得會員ID
   const cookie = (await cookies()).get('ACCESS_TOKEN')?.value
-  const session = await decrypt(cookie)
+  const session = await verifyToken(cookie)
 
   console.log('ACCESS_TOKEN', session)
 

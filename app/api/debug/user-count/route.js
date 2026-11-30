@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { decrypt } from '@/lib/jwt-session'
+import { verifyToken } from '@/lib/jwt-session'
 import { cookies } from 'next/headers'
 import prisma from '@/lib/prisma.js'
 
@@ -9,7 +9,7 @@ export async function GET() {
     // 🍪 1. 從 Cookie 中取得 JWT Token
     // ========================================
     const cookie = (await cookies()).get('ACCESS_TOKEN')?.value
-    const session = await decrypt(cookie)
+    const session = await verifyToken(cookie)
 
     if (!session?.payload?.userId) {
       return NextResponse.json(

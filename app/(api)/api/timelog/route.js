@@ -1,5 +1,5 @@
 import { NextResponse as res } from 'next/server'
-import { decrypt } from '@/lib/jwt-session'
+import { verifyToken } from '@/lib/jwt-session'
 import { cookies } from 'next/headers'
 import prisma from '@/lib/prisma.js'
 import { successResponse, errorResponse } from '@/lib/utils.js'
@@ -28,7 +28,7 @@ export async function POST(request) {
     // ========================================
     // 🔓 3. 解密 JWT Token 取得用戶資訊
     // ========================================
-    const session = await decrypt(cookie)
+    const session = await verifyToken(cookie)
     console.log(
       'timelog API執行時，解密後的 session:',
       session ? '成功' : '失敗'
@@ -173,7 +173,7 @@ export async function GET() {
     // 🍪 1. 從 Cookie 中取得 JWT Token
     // ========================================
     const cookie = (await cookies()).get('ACCESS_TOKEN')?.value
-    const session = await decrypt(cookie)
+    const session = await verifyToken(cookie)
 
     // ========================================
     // ✅ 2. 驗證用戶身份

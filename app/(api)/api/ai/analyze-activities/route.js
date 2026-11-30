@@ -1,7 +1,7 @@
 import { NextResponse as res } from 'next/server'
 import { cookies } from 'next/headers'
 import { successResponse, errorResponse } from '@/lib/utils.js'
-import { decrypt } from '@/lib/jwt-session'
+import { verifyToken } from '@/lib/jwt-session'
 import prisma from '@/lib/prisma.js'
 // → 假如第一次import prisma, global.prisma 不存在
 // → 創建 new PrismaClient()
@@ -66,12 +66,13 @@ const RESPONSE_SCHEMA = {
 export async function POST(request) {
   try {
     const body = await request.json().catch(() => ({}))
-
+    // 用逗號把物件當第二個參數傳給 console.log，才會展開內容；寫在 `${body}` 裡只會印出 [object Object]
+    console.log('ai/analyze-activities POST', JSON.stringify(body, null, 2))
     // If activities not provided, load current user's data
     let activities = body?.activities
     if (!Array.isArray(activities)) {
       const cookie = (await cookies()).get('ACCESS_TOKEN')?.value
-      const session = await decrypt(cookie)
+      const session = await verifyToken(cookie)
       const userId = session?.payload?.userId
 
       if (!userId) {

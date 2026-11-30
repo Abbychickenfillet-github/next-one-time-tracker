@@ -1,5 +1,5 @@
 import { NextResponse as res } from 'next/server'
-import { decrypt } from '@/lib/jwt-session'
+import { verifyToken } from '@/lib/jwt-session'
 import { cookies } from 'next/headers'
 import prisma from '@/lib/prisma.js'
 import { successResponse, errorResponse } from '@/lib/utils.js'
@@ -13,7 +13,7 @@ export async function DELETE(request, { params }) {
     // 🍪 1. 從 Cookie 中取得 JWT Token
     // ========================================
     const cookie = (await cookies()).get('ACCESS_TOKEN')?.value
-    const session = await decrypt(cookie)
+    const session = await verifyToken(cookie)
 
     // ========================================
     // ✅ 2. 驗證用戶身份

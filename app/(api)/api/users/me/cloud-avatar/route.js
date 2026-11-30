@@ -2,7 +2,7 @@
 import { NextResponse as res } from 'next/server'
 // import path from 'path'
 // import { writeFile } from 'fs/promises'
-import { decrypt } from '@/lib/jwt-session'
+import { verifyToken } from '@/lib/jwt-session'
 import { cookies } from 'next/headers'
 // 導入回應函式
 import { successResponse, errorResponse } from '@/lib/utils.js'
@@ -34,7 +34,7 @@ export const POST = async (req) => {
 
   // 從cookie中的ACCESS_TOKEN中取得會員ID
   const cookie = (await cookies()).get('ACCESS_TOKEN')?.value
-  const session = await decrypt(cookie)
+  const session = await verifyToken(cookie)
 
   if (!session?.payload?.userId) {
     return errorResponse(res, { message: '授權失敗，沒有存取令牌' })

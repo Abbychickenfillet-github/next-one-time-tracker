@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { decrypt } from '@/lib/jwt-session'
+import { verifyToken } from '@/lib/jwt-session'
 import { cookies } from 'next/headers'
 import {
   uploadImage,
@@ -18,7 +18,7 @@ export async function POST(request) {
       return NextResponse.json({ error: '請先登入' }, { status: 401 })
     }
 
-    const payload = await decrypt(session)
+    const payload = await verifyToken(session)
     if (!payload || !payload.payload?.userId) {
       return NextResponse.json({ error: '請先登入' }, { status: 401 })
     }
@@ -112,7 +112,7 @@ export async function DELETE(request) {
       return NextResponse.json({ error: '請先登入' }, { status: 401 })
     }
 
-    const payload = await decrypt(session)
+    const payload = await verifyToken(session)
     if (!payload || !payload.payload?.userId) {
       return NextResponse.json({ error: '請先登入' }, { status: 401 })
     }

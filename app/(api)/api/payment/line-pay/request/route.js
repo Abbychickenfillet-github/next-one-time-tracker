@@ -5,7 +5,7 @@ import { requestPayment } from '@/services/line-pay.service'
 // 導入回應函式
 import { successResponse, errorResponse } from '@/lib/utils.js'
 // 導入 JWT 認證
-import { decrypt, signSession } from '@/lib/jwt-session'
+import { verifyToken, signSession } from '@/lib/jwt-session'
 import { cookies } from 'next/headers'
 // 導入 Prisma。使LINE Pay 請求階段就建立 PaymentOrder 記錄
 import prisma from '@/lib/prisma.js'
@@ -64,7 +64,7 @@ export async function POST(request) {
     const cookie = (await cookies()).get('ACCESS_TOKEN')?.value
     console.log('🍪 從 Cookie 取得的 ACCESS_TOKEN:', cookie ? '存在' : '不存在')
 
-    const session = await decrypt(cookie)
+    const session = await verifyToken(cookie)
     console.log('🔐 解密後的 session:', session ? '成功' : '失敗')
     console.log('🔐 session 詳細內容:', session)
 
