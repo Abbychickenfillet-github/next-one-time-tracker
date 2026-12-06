@@ -7,7 +7,8 @@ import {
   useMemo,
 } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
-import axios from '@/lib/line-pay-axios'
+import axios from '@/lib/api-axios'
+import { getApiErrorMessage } from '@/lib/api-error' // 從 axios 錯誤取出後端回的 message
 import { useTimeLogStore } from '@/stores/useTimeLogStore'
 import { useTrialTimeLogStore } from '@/stores/useTrialTimeLogStore'
 // 這邊引入是為了清空TimeLog相關狀態，避免下一個用戶看到上一個用戶的數據
@@ -140,9 +141,12 @@ export const AuthProvider = ({ children }) => {
         }
       } catch (error) {
         console.error('登入錯誤：', error)
-        console.error('錯誤詳情:', error.message)
-        // 重新拋出錯誤，讓上層可以處理
-        throw error
+        // axios 遇到 401／400／500 會 reject，error.message 只是英文的
+        // 「Request failed with status code 401」；使用者要看的「密碼錯誤」在 error.response.data.message
+        const message = getApiErrorMessage(error, '登入失敗，請檢查帳號密碼')
+        console.error('錯誤詳情:', message)
+        // 重新拋出錯誤（message 換成後端給的字，cause 保留原始 axios 錯誤供除錯），讓上層可以處理
+        throw new Error(message, { cause: error })
       }
     },
     [router]
