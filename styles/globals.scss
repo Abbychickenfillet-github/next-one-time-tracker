@@ -1,8 +1,8 @@
 // 導入 Sass 顏色模組
 @use 'sass:color';
 
-// 導入組件樣式
-@import 'next-section-btn.scss';
+// 導入組件樣式（用 @use 載入模組；@import 在 Dart Sass 3.0 會被移除）
+@use 'next-section-btn';
 
 // 自定義 bootstrap 的 SCSS 變數
 $primary: #583163;
