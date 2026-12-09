@@ -50,8 +50,18 @@ export default function LogIn() {
     //    - 重要性：不用為每個欄位各寫一個 state 或 ref，欄位多了也只有這一行
     //    - 傳進去的必須是 <form> 元素；若這個函式改掛在按鈕的 onClick，e.target 可能是按鈕或按鈕裡的 icon，
     //      new FormData(按鈕) 會直接丟 TypeError。想確保拿到「掛 handler 的那個元素」用 e.currentTarget
-    //    - 放在任何 await 之前讀：FormData 是「當下的快照」，而 e.currentTarget 在第一個 await 之後會變成 null，
-    //      先讀完再 await 就不會踩到
+    //    - 為什麼這行寫在 await 之前（本函式第一個 await 是下面的 login）：
+    //      a. login() 要拿 formData 的值當參數，所以呼叫前就得建好
+    //      b. FormData 記的是「建立當下」的欄位值，之後使用者再改輸入框，formData 裡的值不會跟著變
+    //      c. 若改用 e.currentTarget 要注意：async 函式碰到 await 會先回傳，React 接著把
+    //         e.currentTarget 設成 null，await 之後才讀會拿到 null。本行用的 e.target 不會被清掉。
+    //      用事件循環的角度來說：同步階段是從使用者點擊元素，瀏覽器觸發事件，Reaac的事件系統開始執行我的onClick handler，在這個同步的執行當下，SyntheticEvent物件是有效的，e.currentTarget指向目前正在處理事件的元素。如果在onClick裡面寫了setTimeout或await這些非同步回呼不會立刻跑，而是交給Web API/Prmosie機制，等時間到或Promise resolved之後才排進task queue。等待事件迴圈搬進call stack。
+    //      上一行的筆記有三處要更正（原文保留，更正寫在這裡）：
+    //      1) 這個函式掛在 <form onSubmit={handleSubmit}>，不是 onClick；本頁唯一的 onClick 是密碼的眼睛按鈕
+    //      2) await 後面的程式、Promise 的回呼排進 microtask queue；setTimeout 的回呼才排進 task queue
+    //      3) 跟 event pooling 無關。event pooling 是 React 16 以前「事件處理完就清空並重複使用事件物件」的做法，
+    //         React 17 已經移除。本專案是 React 19，await 之後 e 還能讀（e.target 仍在），只有 e.currentTarget 是 null，
+    //         原因是事件派送結束了；不用 React 的原生 DOM 事件也一樣
     const formData = new FormData(e.target)
 
     // 3. showLoader()：下面的 login 要等網路與資料庫（await），這段時間畫面不能沒反應
@@ -63,6 +73,15 @@ export default function LogIn() {
 
     try {
       // 直接調用 useAuth 的 login 函數，它會處理所有的登入邏輯
+      // formData 是瀏覽器內建的 Web API 物件（MDN：FormData），不是 zod 套件提供的：
+      //   - 它是上面 new FormData(e.target) 建立的，檔案裡沒有 import，因為它是全域物件
+      //   - zod 在本專案是後端驗證資料格式用的（services/definitions/auth.js 的 loginSchema），跟這裡的 FormData 無關
+      // formData.get('email')：取出 key 是 'email' 的值（MDN：FormData.get(name) 回傳該 key 的第一個值）
+      //   - key 來自表單欄位的 name 屬性：這頁 JSX 裡的 <input name="email"> 與 <input name="password">
+      //   - 取到的是使用者輸入的字串（key 是欄位的 name，值是使用者輸入的內容，兩個不要搞混）
+      //   - 找不到這個 name 的欄位時回傳 null（MDN），null 送到後端會被 loginSchema 擋下，回 400
+      // await：login 是 async 函式，等它跑完才往下；失敗時 login 會丟錯，由下面的 catch 接住
+      // 參數順序是 login(email, password)，對應 hooks/use-auth.js 的 login 函數
       await login(formData.get('email'), formData.get('password'))
 
       // 只有在真正成功時才顯示成功訊息

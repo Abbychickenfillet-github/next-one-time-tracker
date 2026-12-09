@@ -32,6 +32,10 @@ import { login } from '@/services/auth.service'
 // 導入回應函式
 import { errorResponse } from '@/lib/utils.js'
 import { startLoginSession } from '@/lib/auth-session'
+// 錯誤碼 → HTTP 狀態碼（400、401、500）的對照
+import { getLoginErrorStatus } from '@/lib/login-error'
+// 狀態碼常數表：用名稱拿數字
+import { HTTP_STATUS } from '@/lib/http-status'
 
 export async function POST(request) {
   // 取得新增的資料
@@ -43,16 +47,35 @@ export async function POST(request) {
 
   // API回應
   if (data?.status === 'success') {
+    // data 是上面 service 的 login 回傳的物件，跟 axios 無關（axios 的回應在瀏覽器的 use-auth.js 才拿到）
+    // data.payload.user.user_id：payload 是本專案 service 自己取的欄位名；user_id 是 Prisma User 的主鍵欄位
+    // 左邊的 userId 是這裡新取的名字，右邊的 user_id 才是資料庫欄位
     const payload = { userId: data?.payload?.user?.user_id }
 
     // 同時發 Access Token（JWT，15 分鐘）與 Refresh Token（隨機字串，30 天）
     // Access Token 過期後，前端會自動呼叫 /api/auth/refresh 換新的，不用重新登入
-    await startLoginSession(payload.userId, request.headers.get('user-agent'))
+    // try/catch：startLoginSession 裡任何一步丟錯（缺 userId、缺 JWT 金鑰、寫資料庫失敗）都跳到 catch
+    try {
+      // 第二個參數是請求標頭裡的瀏覽器資訊
+      await startLoginSession(payload.userId, request.headers.get('user-agent'))
+    } catch (error) {
+      // 完整原因印在伺服器終端機（Vercel 上看 Runtime Logs），不會送到瀏覽器
+      console.error('[login] 發 token 失敗:', error)
+      // 使用者只看到這句：use-auth.js 取出 message，登入頁的 Swal 顯示它
+      return errorResponse(
+        res,
+        { message: '登入失敗，請稍後再試' }, // 不把內部原因告訴使用者
+        HTTP_STATUS.INTERNAL_SERVER_ERROR // 500：伺服器端的問題
+      )
+    }
 
     // 直接返回 JSON 響應，不覆蓋 cookie
     return res.json({ status: 'success', data: data.payload }, { status: 200 })
   } else {
     const error = { message: data?.message }
-    return errorResponse(res, error)
+    // 依 service 回報的 code 決定 HTTP 狀態碼：
+    // 400＝參數格式錯誤；401＝會員不存在或密碼錯誤；500＝系統錯誤（沒有 code 時也當 500）
+    // 回應內容的 message 不變，畫面上仍顯示「密碼錯誤」
+    return errorResponse(res, error, getLoginErrorStatus(data?.code))
   }
 }

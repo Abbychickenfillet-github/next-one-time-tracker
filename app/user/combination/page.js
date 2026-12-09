@@ -249,8 +249,11 @@ export default function CombinationPage() {
 
     try {
       const res = await register(registerUser)
-      console.log('註冊成功:', res)
-      if (res.status === 'success') {
+      // register 回傳的是 fetch 的 Response 物件（services/rest-client/use-fetcher.js 的 mutateFetcher）：
+      // res.status 是 HTTP 狀態碼（數字），「success／error」寫在回應內容裡，所以要先 res.json() 讀出內容再判斷
+      // 伺服器出錯時內容可能不是 JSON，.catch 讓它變空物件，走下面的失敗分支
+      const resData = await res.json().catch(() => ({}))
+      if (resData.status === 'success') {
         Swal.fire({
           icon: 'success',
           title: '註冊成功',
@@ -261,7 +264,7 @@ export default function CombinationPage() {
           window.location.href = '/user'
         })
       } else {
-        setRegisterSubmitError(res.message || '註冊失敗，請稍後再試。')
+        setRegisterSubmitError(resData.message || '註冊失敗，請稍後再試。')
       }
     } catch (error) {
       console.error('註冊失敗:', error)
@@ -280,9 +283,12 @@ export default function CombinationPage() {
     }
 
     try {
+      // login 回傳的是 fetch 的 Response 物件：res.status 是 HTTP 狀態碼（數字），
+      // 「success／error」寫在回應內容裡，所以要先 res.json() 讀出內容再判斷
       const res = await login(loginUser)
-      console.log('登入成功:', res)
-      if (res.status === 'success') {
+      // 伺服器出錯時內容可能不是 JSON，.catch 讓它變空物件，走下面的失敗分支
+      const resData = await res.json().catch(() => ({}))
+      if (resData.status === 'success') {
         Swal.fire({
           icon: 'success',
           title: '登入成功',
@@ -293,7 +299,7 @@ export default function CombinationPage() {
           window.location.href = '/dashboard'
         })
       } else {
-        setLoginSubmitError(res.message || '登入失敗，請檢查帳號密碼。')
+        setLoginSubmitError(resData.message || '登入失敗，請檢查帳號密碼。')
       }
     } catch (error) {
       console.error('登入失敗:', error)
