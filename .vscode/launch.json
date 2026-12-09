@@ -1,0 +1,123 @@
+{
+    // launch.json 是 VS Code 的「除錯設定檔」，按 F5 或到「執行與偵錯」面板選一個設定就能啟動。
+    // 本專案：Next.js 15（App Router）+ Turbopack，dev 埠號是 3001（見 package.json 的 dev script）。
+    // 檔案允許寫註解（JSONC 格式），所以每個欄位都標了意思。
+    "version": "0.2.0",
+    "configurations": [
+        {
+            // 1. 只除錯「伺服器端」：Route Handler、Server Component、lib/iron-session.js、lib/refresh-token.js 都跑在這裡
+            "name": "Next.js: 伺服器端 (server-side)",
+            // node-terminal：在 VS Code 的終端機執行指令，並自動把 Node 偵錯器接上去
+            "type": "node-terminal",
+            // launch：由 VS Code 啟動程式（相對於 attach 是接到已在跑的程式）
+            "request": "launch",
+            // 實際執行的指令，等同你手動打 npm run dev（會先 rimraf .next 再啟動 next dev）
+            "command": "npm run dev",
+            // 工作目錄：專案根目錄
+            "cwd": "${workspaceFolder}"
+        },
+        {
+            // 2. 只除錯「瀏覽器端」：hooks/、components/ 這類 use client 的程式碼
+            "name": "Next.js: 瀏覽器端 (client-side)",
+            // chrome：用 VS Code 內建的 JS 除錯器開 Chrome（Edge 請改成 msedge）
+            "type": "chrome",
+            "request": "launch",
+            // 要開的網址；需先自己用 npm run dev 把伺服器跑起來
+            "url": "http://localhost:3001",
+            // 專案根目錄，用來把瀏覽器的 source map 對回你的原始檔，中斷點才打得到
+            "webRoot": "${workspaceFolder}"
+        },
+        {
+            // 3. 前後端一起除錯：一次啟動 Next 伺服器，等它印出網址後自動開 Chrome 並接上
+            "name": "Next.js: 全端 (full stack)",
+            // node：直接用 Node 執行指定的程式檔
+            "type": "node",
+            "request": "launch",
+            // 要執行的檔案：Next.js 的命令列入口（等同 npx next）
+            "program": "${workspaceFolder}/node_modules/next/dist/bin/next",
+            // 給 node 本身的參數：--inspect 開啟偵錯埠（預設 9229），讓 VS Code 接上
+            "runtimeArgs": ["--inspect"],
+            // 給 next 的參數：dev 模式 + Turbopack + 埠號 3001，與 package.json 的 dev 一致
+            "args": ["dev", "--turbopack", "-p", "3001"],
+            // 跳過 Node 內部程式碼，單步執行時不會跑進 node:internal 裡
+            "skipFiles": ["<node_internals>/**"],
+            // 輸出到整合終端機，才看得到 Next 的 log 和顏色
+            "console": "integratedTerminal",
+            // 伺服器就緒後要做的事
+            "serverReadyAction": {
+                // 比對終端機輸出，括號內的網址會被抓出來；Next 會印出「- Local: http://localhost:3001」
+                "pattern": "- Local:.+(https?://.+)",
+                // 抓到後自動啟動 Chrome 除錯，前端中斷點也會生效
+                "uriFormat": "%s",
+                "action": "debugWithChrome",
+                // 停止伺服器時一併關掉那個 Chrome 視窗
+                "killOnServerStop": true
+            }
+        },
+        {
+            // 4. 附加到已在跑的程式：你自己在終端機用 node --inspect 啟動時，才用這個
+            "name": "Attach: 附加到 Node (9229)",
+            "type": "node",
+            // attach：接到已經在跑、且開了 --inspect 的 Node 程序
+            "request": "attach",
+            // 偵錯埠，與 --inspect 預設值相同
+            "port": 9229,
+            // 啟動新 Node 子程序時自動接上（Next 會開子程序，所以要開）
+            "autoAttachChildProcesses": true,
+            "skipFiles": ["<node_internals>/**"]
+        },
+        {
+            // 5. 除錯目前開著的那一支 Jest 測試檔
+            "name": "Jest: 目前這個檔案",
+            "type": "node",
+            "request": "launch",
+            // 直接執行 jest 的入口，不經過 npm script，中斷點才打得進去
+            "program": "${workspaceFolder}/node_modules/jest/bin/jest.js",
+            // 專案是 "type": "module"（ESM），Jest 要靠這個旗標才能跑 import 語法（同 package.json 的 test script）
+            "runtimeArgs": ["--experimental-vm-modules"],
+            // --runInBand：在同一個程序依序跑，不開子程序，除錯器才不會漏接
+            // ${relativeFile}：編輯器目前開啟的檔案路徑
+            "args": ["--runInBand", "--forceExit", "${relativeFile}"],
+            "console": "integratedTerminal",
+            // 失敗時保持終端機開著，方便看錯誤訊息
+            "internalConsoleOptions": "neverOpen",
+            "skipFiles": ["<node_internals>/**"]
+        },
+        {
+            // 6. 除錯整個專案的 Jest 測試
+            "name": "Jest: 全部測試",
+            "type": "node",
+            "request": "launch",
+            "program": "${workspaceFolder}/node_modules/jest/bin/jest.js",
+            "runtimeArgs": ["--experimental-vm-modules"],
+            "args": ["--runInBand", "--forceExit"],
+            "console": "integratedTerminal",
+            "internalConsoleOptions": "neverOpen",
+            "skipFiles": ["<node_internals>/**"]
+        },
+        {
+            // 7. 執行目前開著的 JS 檔（獨立小腳本，例如 prisma/seed.js）
+            "name": "Node: 執行目前這個檔案",
+            "type": "node",
+            "request": "launch",
+            // 目前編輯器開啟的檔案
+            "program": "${file}",
+            // 以專案根目錄為工作目錄，讀 .env 或相對路徑才不會錯
+            "cwd": "${workspaceFolder}",
+            "skipFiles": ["<node_internals>/**"]
+        }
+    ],
+    // 組合設定：在偵錯下拉選單選這個，會同時啟動多個設定
+    "compounds": [
+        {
+            // 先啟動伺服器端，再開瀏覽器端（需要分開兩個偵錯工作階段時使用）
+            "name": "Next.js: 伺服器 + 瀏覽器",
+            "configurations": [
+                "Next.js: 伺服器端 (server-side)",
+                "Next.js: 瀏覽器端 (client-side)"
+            ],
+            // 其中一個停止，另一個也跟著停止
+            "stopAll": true
+        }
+    ]
+}
