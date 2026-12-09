@@ -310,9 +310,16 @@ export default function RegisterPage() {
       //     register = async (data) => await trigger({ data })；data 就是①傳進來的 userData
       //     → 把 userData 包成 { data } 交給 SWR 的 trigger 且執行定義的mutation請求。
       //  ③ node_modules/swr/dist/mutation/index.mjs 原始第 90 行的 trigger（async 函式）
-      //     （本機那個檔案已加中文註解，行號變成 trigger 第 104 行、mutate 第 138 行、return data 第 155 行；npm install 後會變回原始行號）
+      //     （本機那個檔案已加中文註解，行號變成 trigger 第 114 行、mutate 第 155 行、return data 第 172 行；npm install 後會變回原始行號）
       //     原始第 111 行 await mutate(key, fetcherRef.current(key, { arg }))
-      //     → fetcherRef.current 就是 use-fetcher.js 第 118 行的 mutateFetcher('POST')
+      //     → fetcherRef.current 就是 use-fetcher.js 第 121 行的 mutateFetcher('POST')
+      //     trigger 從哪來：元件 render 時，use-fetcher.js 第 117 行的 useMutation 已經呼叫 useSWRMutation(url, fetcher)，
+      //       把網址和 fetcher 存好、回傳 trigger；那時只是「設定」，沒有送請求。按下「完成註冊」才呼叫 trigger「執行」
+      //
+      //  ③→④→⑤ 是同一瞬間連續發生的「一層呼叫下一層」，中間沒有等待：
+      //     trigger 呼叫 mutateFetcher → mutateFetcher 做好 body、呼叫 fetchWithRefresh → fetchWithRefresh 呼叫 fetch()，請求在這一刻送出
+      //     fetch() 立刻回傳 pending 的 Promise，這個 Promise 再一路被交回 ③
+      //     Promise 像號碼牌：代表「Response 之後會到」，交回去的時候裡面還是空的，所以上層要用 await 等它
       //  ④ services/rest-client/use-fetcher.js 第 40～96 行 mutateFetcher（這一層沒有 await）
       //     用 JSON.stringify(arg.data) 做出 body，加上 credentials: 'include'
       //     第 89 行 return fetchWithRefresh(...)：直接把 Promise 往上交

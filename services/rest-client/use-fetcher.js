@@ -115,6 +115,9 @@ export const fetcher = (...args) => {
 }
 
 export function useMutation(url = '', method = 'POST') {
+  // 這個 hook 在元件 render 時執行，只做「設定」，不送請求：
+  //   mutateFetcher(method) 做出「之後要怎麼送」的函式；useSWRMutation 把 url 和這個函式存起來，回傳 trigger
+  //   真正送請求要等呼叫 trigger（例如 use-user.js 的 register 裡 await trigger({ data })）
   const fetcher = mutateFetcher(method)
   const { trigger, data, error, isMutating } = useSWRMutation(url, fetcher)
 
