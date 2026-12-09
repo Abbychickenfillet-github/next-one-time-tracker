@@ -1,30 +1,64 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import { useUserRegister } from '@/services/rest-client/use-user'
+/**
+ * RegisterPage：註冊頁（網址 /user/register）的函式型元件，三步驟表單
+ *
+ * 本篇重點 a–f，共 6 個：
+ * a. 'use client'：本檔用到 useState、useEffect 與事件處理，所以在瀏覽器端執行（Next.js 的 server／client 邊界宣告）
+ * b. 狀態：全部是元件內的 useState，沒有用 zustand；user 存表單值、errors 存各欄錯誤、currentStep 存目前第幾步（1~3）
+ *    （專案有裝 zustand 5，但只用在 stores/ 資料夾的計時器：useLapTimerStore、useTimeLogStore、useTrialTimeLogStore）
+ * c. 兩個外部 hook：useUserRegister()（services/rest-client/use-user.js）提供 register()；useAuth()（hooks/use-auth.js，React Context）提供 auth
+ * d. 送出流程：handleSubmit → validateForm／validatePassword → register(userData) → response.json() → 成功就跳轉 /user/login
+ *    （await register 經過哪些檔案、哪一行：見 handleSubmit 裡「await 鏈」那段註解）
+ * e. 網路請求在哪：fetch 寫在 services/rest-client/use-fetcher.js（由 SWR 的 useSWRMutation 呼叫）；axios 在 lib/api-axios.js，本頁沒有用 axios
+ * f. 已登入者：useEffect 依 auth.isAuth 把人導去 /dashboard
+ *
+ * 請求怎麼送出去（e 的完整路線）：
+ *   register(userData)                      ← services/rest-client/use-user.js 第 150 行
+ *   → trigger({ data })                     ← SWR 的 useSWRMutation（use-fetcher.js 的 useMutation）
+ *   → mutateFetcher('POST')                 ← use-fetcher.js：把 data 轉成 JSON 字串當 body
+ *   → fetchWithRefresh(url, options)        ← use-fetcher.js 第 13 行：真正呼叫 fetch；遇到 401 先換發 token 再重送一次
+ *   axios 則用在登入、登出：hooks/use-auth.js 從 lib/api-axios.js 匯入 axios
+ */
+
+import { useState, useEffect } from 'react' // useState：元件自己的狀態；useEffect：render 之後執行的副作用
+import { useUserRegister } from '@/services/rest-client/use-user' // 提供 register()，送出註冊請求
 // 樣式已移至全域 theme-system.scss
-import Swal from 'sweetalert2'
-import Link from 'next/link'
-import { useAuth } from '@/hooks/use-auth'
+import Swal from 'sweetalert2' // 跳出成功／失敗的對話框；Swal.fire() 回傳 Promise，按下按鈕才完成
+import Link from 'next/link' // Next.js 的站內連結：換頁時不重新載入整頁
+import { useAuth } from '@/hooks/use-auth' // 讀登入狀態（React Context），本頁用來判斷是否已登入
 // import { MdOutlineEmail } from 'react-icons/md'
 // import Header from '@/components/layout/default-layout/header'
 // import MyFooter from '@/components/layout/default-layout/my-footer'
-import { AiOutlineEye, AiOutlineEyeInvisible } from 'react-icons/ai'
-import Head from 'next/head'
+import { AiOutlineEye, AiOutlineEyeInvisible } from 'react-icons/ai' // 眼睛圖示：睜眼＝目前隱藏、可點擊顯示；斜線眼＝目前顯示
+import Head from 'next/head' // 設定 <title>；這支檔案在 app/ 資料夾（App Router）裡
 
 // import axios from 'axios' // 已移除，改用 useUserRegister hook
 // import { apiBaseUrl } from '@/configs/index.js'
-import { Col } from 'react-bootstrap'
+import { Col } from 'react-bootstrap' // Bootstrap 的欄位元件；lg={6} 代表大螢幕佔 12 格中的 6 格
 export default function RegisterPage() {
+  // register：useUserRegister() 回傳 { register, isMutating, isError } 這個物件，這裡只取 register
+  // 物件解構依「屬性名稱」對應，所以這個名字必須和物件的屬性同名（用別名要寫 { register: 別名 }）
   const { register } = useUserRegister()
+
+  // showpassword：密碼欄要不要顯示明文，初始值 false＝不顯示（useState 的參數只在第一次 render 使用，之後被忽略）
+  // setShowpassword：它的更新函式，呼叫後 React 重新 render；陣列解構依「位置」對應，兩個名字可以自己取
+  // React 官方慣例是 [something, setSomething]，駝峰寫法會是 showPassword／setShowPassword，這裡的拼法也能運作
   const [showpassword, setShowpassword] = useState(false)
+  // 確認密碼欄的顯示開關，用法同上
   const [showConfirmpassword, setShowConfirmpassword] = useState(false)
+
+  // auth：useAuth() 回傳物件裡叫 auth 的屬性（hooks/use-auth.js 的 Provider value，Provider 另外也直接給了 isAuth）
+  // auth 的內容是 { isAuth, userData, isLoading, hasChecked }；本頁只讀 auth.isAuth
   const { auth } = useAuth()
 
   // 多步驟表單狀態
+  // currentStep：目前第幾步，初始 1；totalSteps：總步數，不會變，所以是一般常數、不用 useState
   const [currentStep, setCurrentStep] = useState(1)
   const totalSteps = 3
 
+  // user：整張表單的欄位值；每個 input 的 value 綁這個物件，onChange 由 handleFieldChange 寫回來
+  // agree 是勾選框，所以是布林值；送出前會把 confirmpassword、agree 拿掉再傳給後端
   const [user, setUser] = useState({
     name: '',
     email: '',
@@ -36,6 +70,7 @@ export default function RegisterPage() {
     agree: false,
   })
 
+  // errors：各欄位目前的錯誤訊息，空字串＝沒有錯誤；鍵名與 user 相同（phone、birthdate 沒有驗證，所以沒有）
   const [errors, setErrors] = useState({
     name: '',
     email: '',
@@ -45,15 +80,22 @@ export default function RegisterPage() {
     agree: '',
   })
 
+  // submitError：後端回傳失敗時，顯示在表單上方的訊息；空字串＝不顯示
   const [submitError, setSubmitError] = useState('')
 
   // 步驟導航函數
+  /**
+   * 前進一步：目前步驟小於總步數才加 1
+   */
   const nextStep = () => {
     if (currentStep < totalSteps) {
       setCurrentStep(currentStep + 1)
     }
   }
 
+  /**
+   * 後退一步：目前步驟大於 1 才減 1
+   */
   const prevStep = () => {
     if (currentStep > 1) {
       setCurrentStep(currentStep - 1)
@@ -61,6 +103,10 @@ export default function RegisterPage() {
   }
 
   // 步驟驗證函數
+  /**
+   * 只驗證「目前這一步」的欄位：第 1 步信箱與姓名；第 2 步密碼與確認密碼；第 3 步性別與同意條款
+   * @returns {boolean} 全部通過回傳 true；有錯誤時同時用 setErrors 把訊息寫進 errors
+   */
   const validateCurrentStep = () => {
     let newErrors = { ...errors }
     let isValid = true
@@ -114,6 +160,9 @@ export default function RegisterPage() {
     return isValid
   }
 
+  /**
+   * 「下一步」按鈕的 onClick：目前步驟驗證通過才呼叫 nextStep
+   */
   const handleNext = () => {
     if (validateCurrentStep()) {
       nextStep()
@@ -121,6 +170,11 @@ export default function RegisterPage() {
   }
 
   // 確保密碼符合規則的函式
+  /**
+   * 檢查密碼有沒有符合 5 條規則：至少 8 字元、大寫、小寫、數字、特殊符號
+   * @param {string} password 使用者輸入的密碼
+   * @returns {string[]} 沒通過的規則訊息；空陣列＝全部通過
+   */
   const validatePassword = (password) => {
     //函式內宣告2個變數
     const rules = {
@@ -150,6 +204,13 @@ export default function RegisterPage() {
     // 用 rule 當作 key 去 messages 物件找對應的訊息
   }
 
+  /**
+   * 所有 input、select、checkbox 共用的 onChange：依 name 屬性把值寫進 user 對應的鍵
+   * @param {React.ChangeEvent} e 事件物件；e.target 是被改動的那個欄位元素
+   * 1. 解構取出該欄位的 name、value、type、checked
+   * 2. setUser 裡 [name]: 用變數 name 的值當鍵；checkbox 存 checked（布林），其他欄位存 value
+   * 3. 該欄位若有舊的錯誤訊息，使用者一改就清空
+   */
   const handleFieldChange = (e) => {
     const { name, value, type, checked } = e.target
     setUser((prev) => ({
@@ -165,6 +226,10 @@ export default function RegisterPage() {
     }
   }
 
+  /**
+   * 送出前整張表單再驗一次：email 必填且格式正確、密碼 8 字元以上、確認密碼相符、必須勾選同意；name 選填但最多 20 字
+   * @returns {boolean} 沒有任何錯誤回傳 true
+   */
   const validateForm = () => {
     const newErrors = {}
 
@@ -199,6 +264,15 @@ export default function RegisterPage() {
     return Object.keys(newErrors).length === 0
   }
 
+  /**
+   * 表單 onSubmit 的處理函式（async：裡面有 await）
+   * @param {React.FormEvent} e submit 事件；e.preventDefault() 阻止瀏覽器預設的整頁送出
+   * 1. validateForm、validatePassword 沒通過就 return，不送請求
+   * 2. { confirmpassword, agree, ...userData } = user：把前端專用的兩欄拿掉，其餘欄位收集成 userData
+   * 3. register(userData)：用 fetch 以 POST 送到 apiURL + '/users'，回傳 fetch 的 Response；再 await response.json() 取出內容
+   * 4. resData.status === 'success'：清空表單、跳出 SweetAlert，再用 window.location.href 導向 /user/login；否則顯示 resData.message
+   * 5. catch：網路錯誤或回應不是 JSON 時，顯示 error.message
+   */
   const handleSubmit = async (e) => {
     e.preventDefault()
 
@@ -221,6 +295,47 @@ export default function RegisterPage() {
       // eslint-disable-next-line no-unused-vars
       const { confirmpassword, agree, ...userData } = user
 
+      // ============================================================
+      // await 鏈：下面這一行怎麼一路連到其他檔案（行號查證於 2026-12-09，swr 2.3.6）
+      // ============================================================
+      // 【往下：呼叫】每一層同步跑到自己的第一個 await 就暫停，並立刻把自己的 Promise 交回上一層
+      //  ① 本檔 handleSubmit：await register(userData)
+      //     → 等 register 回傳的 Promise；handleSubmit 在這裡暫停，畫面不會卡住
+      //  ② services/rest-client/use-user.js 第 150～151 行
+      //     register = async (data) => await trigger({ data })
+      //     → 把 userData 包成 { data } 交給 SWR 的 trigger
+      //  ③ node_modules/swr/dist/mutation/index.mjs 第 90 行的 trigger（async 函式）
+      //     第 111 行 await mutate(key, fetcherRef.current(key, { arg }))
+      //     → fetcherRef.current 就是 use-fetcher.js 第 118 行的 mutateFetcher('POST')
+      //  ④ services/rest-client/use-fetcher.js 第 40～96 行 mutateFetcher（這一層沒有 await）
+      //     用 JSON.stringify(arg.data) 做出 body，加上 credentials: 'include'
+      //     第 89 行 return fetchWithRefresh(...)：直接把 Promise 往上交
+      //  ⑤ services/rest-client/use-fetcher.js 第 13～21 行 fetchWithRefresh（async 函式）
+      //     第 14 行 await fetch(url, options)：真正送出 HTTP 請求
+      //     url＝apiURL + '/users'（use-user.js 第 137 行；apiURL 在 config/client.config.js：開發 http://localhost:3001/api）
+      //     如果回 401：await refreshOnce()（lib/auth-refresh.js）換發 token，再送一次 fetch
+      //
+      // 【伺服器端：同一個 Next.js 專案的 API 路由】
+      //  ⑥ app/(api)/api/users/route.js 的 POST
+      //     第 11 行 await request.json()：讀出前端送來的 body
+      //     第 14 行 await createUser(body)
+      //  ⑦ services/user.service.js 第 175 行 createUser
+      //     第 218 行 await prisma.user.findFirst：查 email 有沒有重複；重複就回 { status: 'error', message: '會員資料重覆' }
+      //     第 236 行 await bcrypt.hash(password, 10)：把密碼雜湊
+      //     第 238 行 await prisma.user.create：寫進資料庫
+      //     route.js 再用 successResponse／errorResponse 回傳 JSON
+      //
+      // 【往上：醒來】伺服器回應的標頭到達後，由下往上依序醒來，每一層的完成值交給上一層
+      //  ⑤ fetch 完成，值是 Response → fetchWithRefresh 回傳 Response
+      //  ③ mutate 完成，data＝Response → trigger 第 126 行 return data
+      //  ② trigger 完成 → register 回傳 Response
+      //  ① 本行的 response＝Response（還不是 JSON，只有 status、ok、headers 等）
+      //
+      // 【本檔接下來的兩個 await】
+      //  · await response.json()：Response 的內容另外讀完、解析成物件，這是另一個新的 Promise
+      //  · await Swal.fire(...)：等使用者按下對話框的按鈕，才繼續跳轉頁面
+      //  任何一層的 Promise 若 rejected，await 就在原地丟出錯誤，由下方的 catch 接住
+      // ============================================================
       const response = await register(userData)
       const resData = await response.json()
 
@@ -275,6 +390,11 @@ export default function RegisterPage() {
     }
   }
   // 渲染步驟內容
+  /**
+   * 依 currentStep 回傳這一步要顯示的欄位（switch 1／2／3）
+   * 1 基本資訊（姓名、信箱）；2 密碼設定（密碼、確認密碼，各有顯示／隱藏按鈕）；3 個人資料（手機、生日、性別、同意條款）
+   * @returns {JSX.Element|null} 該步驟的 JSX；不在 1~3 回傳 null
+   */
   const renderStepContent = () => {
     switch (currentStep) {
       case 1:
@@ -345,6 +465,7 @@ export default function RegisterPage() {
                 密碼
               </label>
               <div className="position-relative">
+                {/* type 依 showpassword 切換：true → 'text' 顯示明文；false（初始值）→ 'password' 顯示成圓點 */}
                 <input
                   type={showpassword ? 'text' : 'password'}
                   id="password"
@@ -360,6 +481,7 @@ export default function RegisterPage() {
                     color: 'white',
                   }}
                 />
+                {/* type="button"：避免在 form 裡被當成送出按鈕；點一下用 setShowpassword 把 showpassword 反過來（false ↔ true） */}
                 <button
                   type="button"
                   className="btn position-absolute top-50 end-0 translate-middle-y me-3 p-0"
@@ -539,6 +661,8 @@ export default function RegisterPage() {
     }
   }
 
+  // 副作用：auth.isAuth 變成 true（已登入）就導向 /dashboard
+  // 依賴陣列 [auth.isAuth]：React 用 Object.is 比較每個依賴與上次的值，變了才重新執行（react.dev useEffect）
   useEffect(() => {
     // 如果用戶已登入，重定向到儀表板
     if (auth.isAuth) {
@@ -639,7 +763,7 @@ export default function RegisterPage() {
                   </div>
                 </div>
 
-                {/* 步驟指示器 */}
+                {/* 步驟指示器：[1, 2, 3].map 畫出三個圓圈；currentStep >= step 的圓圈用主色（已到過），其餘灰色；圓圈之間的短線在 currentStep > step 時變主色 */}
                 <div className="d-flex justify-content-center mb-4">
                   <div className="d-flex align-items-center">
                     {[1, 2, 3].map((step) => (
@@ -698,7 +822,7 @@ export default function RegisterPage() {
                   </div>
                 )}
 
-                {/* 註冊表單 */}
+                {/* 註冊表單：onSubmit 交給 handleSubmit；noValidate 關掉瀏覽器內建的欄位檢查，改用本檔的 validateForm 顯示中文錯誤 */}
                 <form
                   onSubmit={handleSubmit}
                   className="needs-validation"
@@ -707,7 +831,8 @@ export default function RegisterPage() {
                   {/* 步驟內容 */}
                   {renderStepContent()}
 
-                  {/* 步驟導航按鈕 */}
+                  {/* 步驟導航按鈕：第 1 步把「上一步」設成 invisible（隱藏但保留位置，右邊按鈕不會跑位）；
+                      還沒到最後一步時顯示 type="button" 的「下一步」，最後一步才換成 type="submit" 的「完成註冊」，按下才觸發 onSubmit */}
                   <div className="d-flex justify-content-between mt-4">
                     <button
                       type="button"
@@ -762,6 +887,7 @@ export default function RegisterPage() {
 
       {/* <MyFooter /> */}
 
+      {/* styled-jsx：反引號裡是一般 CSS 字串，只作用在這個元件；字串裡的註解要用 CSS 的斜線星號寫法，不能再包一層 JSX 的大括號 */}
       <style jsx>{`
         .hover-text-white:hover {
           color: white !important;
@@ -793,7 +919,7 @@ export default function RegisterPage() {
           opacity: 1 !important;
         }
 
-        {/* webkit瀏覽器 */}
+        /* webkit 瀏覽器（Chrome、Safari 舊版）的 placeholder 前綴寫法 */
         #name.form-control::-webkit-input-placeholder,
         #email.form-control::-webkit-input-placeholder,
         #password.form-control::-webkit-input-placeholder,
