@@ -292,6 +292,8 @@ export default function RegisterPage() {
       }
 
       // 過濾掉不需要發送到後端的欄位
+      // userData 在這一行定義：物件解構把 user 的 confirmpassword、agree 兩個鍵拿出來（不用），
+      //   ...userData（其餘屬性）把剩下的 name、email、password、phone、birthdate、gender 收集成一個新物件
       // eslint-disable-next-line no-unused-vars
       const { confirmpassword, agree, ...userData } = user
 
@@ -329,15 +331,18 @@ export default function RegisterPage() {
       //     第 238 行 await prisma.user.create：寫進資料庫
       //     route.js 再用 successResponse／errorResponse 回傳 JSON
       //
-      // 【往上：醒來】伺服器回應的標頭到達後，由下往上依序醒來，每一層的完成值交給上一層
-      //  順序是 ⑤③②①，是「各層 await 拿到結果」的順序：
-      //   ⑤ 最底層，最先拿到 fetch 的結果；越上層，等的 Promise 越晚完成
-      //   ④ 沒有寫 await，只是把 ⑤ 的 Promise 直接 return，所以沒有「醒來」這一步
-      //   ⑥⑦ 在伺服器的另一個程序執行，它們做完後送回 HTTP 回應，回應到達才讓 ⑤ 的 fetch 完成
-      //  ⑤ fetch 完成，值是 Response → fetchWithRefresh 回傳 Response
-      //  ③ mutate 完成，data＝Response → trigger 原始第 126 行 return data
-      //  ② trigger 完成 → register 回傳 Response
-      //  ① 本行的 response＝Response（還不是 JSON，只有 status、ok、headers 等）
+      // 【往上：醒來】
+      //  「醒來」的白話：某個 async 函式本來停在 await 那一行等待，等到的 Promise 完成後，這個函式從那一行繼續往下執行
+      //  伺服器的回應回到瀏覽器後，四個函式由下往上一個接一個繼續執行，每個函式把自己拿到的結果交給上一個函式
+      //  順序是 ⑤③②①，也就是「各層 await 拿到結果」的順序：
+      //   ⑤ fetchWithRefresh 離 fetch 最近，所以它最先拿到結果；越上層的函式，等的 Promise 越晚完成
+      //   ④ mutateFetcher 沒有寫 await，它在送出請求時就已經 return 結束了，沒有停在任何一行，所以之後也不用「繼續執行」
+      //   ⑥⑦ route.js 和 user.service.js 在伺服器上執行；它們做完後送回 HTTP 回應，回應到達瀏覽器，⑤ 的 fetch 才算完成
+      //  ⑤ fetch 完成，值是 Response → fetchWithRefresh 從第 14 行繼續執行，回傳 Response
+      //  ③ mutate 完成，data＝Response → trigger 從原始第 111 行繼續執行，在原始第 126 行 return data
+      //     白話：SWR 的 mutate 一直在等 fetcher 的 Promise；Promise 完成後，mutate 把同一個 Response 交回來，trigger 存好狀態再把它回傳
+      //  ② trigger 完成 → register 從 await trigger(...) 那一行繼續執行，回傳 Response
+      //  ① handleSubmit 從本行繼續執行，response＝Response（還不是 JSON，只有 status、ok、headers 等）
       //
       // 【本檔接下來的兩個 await】
       //  · await response.json()：Response 的內容另外讀完、解析成物件，這是另一個新的 Promise
@@ -345,6 +350,7 @@ export default function RegisterPage() {
       //  任何一層的 Promise 若 rejected，await 就在原地丟出錯誤，由下方的 catch 接住
       // ============================================================
       const response = await register(userData)
+      // 透過services/rest-client/use-user.js:172-176呼叫一個useUserRegister裡面的register（本檔第 25 行 import useUserRegister、第 42 行解構出 register），此時會傳入userData
       const resData = await response.json()
 
       if (resData.status === 'success') {
