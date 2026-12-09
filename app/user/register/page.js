@@ -14,7 +14,7 @@
  * f. 已登入者：useEffect 依 auth.isAuth 把人導去 /dashboard
  *
  * 請求怎麼送出去（e 的完整路線）：
- *   register(userData)                      ← services/rest-client/use-user.js 第 150 行
+ *   register(userData)                      ← services/rest-client/use-user.js 第 172 行（useUserRegister 回傳的函式）
  *   → trigger({ data })                     ← SWR 的 useSWRMutation（use-fetcher.js 的 useMutation）
  *   → mutateFetcher('POST')                 ← use-fetcher.js：把 data 轉成 JSON 字串當 body
  *   → fetchWithRefresh(url, options)        ← use-fetcher.js 第 13 行：真正呼叫 fetch；遇到 401 先換發 token 再重送一次
@@ -300,19 +300,23 @@ export default function RegisterPage() {
       // ============================================================
       // 【往下：呼叫】每一層同步跑到自己的第一個 await 就暫停，並立刻把自己的 Promise 交回上一層
       //  ① 本檔 handleSubmit：await register(userData)
-      //     → 等 register 回傳的 Promise；handleSubmit 在這裡暫停，畫面不會卡住
-      //  ② services/rest-client/use-user.js 第 150～151 行
-      //     register = async (data) => await trigger({ data })
-      //     → 把 userData 包成 { data } 交給 SWR 的 trigger
-      //  ③ node_modules/swr/dist/mutation/index.mjs 第 90 行的 trigger（async 函式）
-      //     第 111 行 await mutate(key, fetcherRef.current(key, { arg }))
+      //     register 是誰：本檔第 42 行 const { register } = useUserRegister() 取出來的函式
+      //       useUserRegister 是 services/rest-client/use-user.js 第 149 行 export 的 hook
+      //       它回傳 { register, isMutating, isError }，register 是寫在 useUserRegister 裡面的 async 函式（第 172 行）
+      //     → handleSubmit 等 register 回傳的 Promise，在這裡暫停；只有 handleSubmit 停，畫面與其他事件照常運作
+      //  ② services/rest-client/use-user.js 第 172～176 行，useUserRegister 裡的 register
+      //     register = async (data) => await trigger({ data })；data 就是①傳進來的 userData
+      //     → 把 userData 包成 { data } 交給 SWR 的 trigger 且執行定義的mutation請求。
+      //  ③ node_modules/swr/dist/mutation/index.mjs 原始第 90 行的 trigger（async 函式）
+      //     （本機那個檔案已加中文註解，行號變成 trigger 第 104 行、mutate 第 138 行、return data 第 155 行；npm install 後會變回原始行號）
+      //     原始第 111 行 await mutate(key, fetcherRef.current(key, { arg }))
       //     → fetcherRef.current 就是 use-fetcher.js 第 118 行的 mutateFetcher('POST')
       //  ④ services/rest-client/use-fetcher.js 第 40～96 行 mutateFetcher（這一層沒有 await）
       //     用 JSON.stringify(arg.data) 做出 body，加上 credentials: 'include'
       //     第 89 行 return fetchWithRefresh(...)：直接把 Promise 往上交
       //  ⑤ services/rest-client/use-fetcher.js 第 13～21 行 fetchWithRefresh（async 函式）
       //     第 14 行 await fetch(url, options)：真正送出 HTTP 請求
-      //     url＝apiURL + '/users'（use-user.js 第 137 行；apiURL 在 config/client.config.js：開發 http://localhost:3001/api）
+      //     url＝apiURL + '/users'（use-user.js 第 151 行；apiURL 在 config/client.config.js：開發 http://localhost:3001/api）
       //     如果回 401：await refreshOnce()（lib/auth-refresh.js）換發 token，再送一次 fetch
       //
       // 【伺服器端：同一個 Next.js 專案的 API 路由】
@@ -326,8 +330,12 @@ export default function RegisterPage() {
       //     route.js 再用 successResponse／errorResponse 回傳 JSON
       //
       // 【往上：醒來】伺服器回應的標頭到達後，由下往上依序醒來，每一層的完成值交給上一層
+      //  順序是 ⑤③②①，是「各層 await 拿到結果」的順序：
+      //   ⑤ 最底層，最先拿到 fetch 的結果；越上層，等的 Promise 越晚完成
+      //   ④ 沒有寫 await，只是把 ⑤ 的 Promise 直接 return，所以沒有「醒來」這一步
+      //   ⑥⑦ 在伺服器的另一個程序執行，它們做完後送回 HTTP 回應，回應到達才讓 ⑤ 的 fetch 完成
       //  ⑤ fetch 完成，值是 Response → fetchWithRefresh 回傳 Response
-      //  ③ mutate 完成，data＝Response → trigger 第 126 行 return data
+      //  ③ mutate 完成，data＝Response → trigger 原始第 126 行 return data
       //  ② trigger 完成 → register 回傳 Response
       //  ① 本行的 response＝Response（還不是 JSON，只有 status、ok、headers 等）
       //

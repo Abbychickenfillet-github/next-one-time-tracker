@@ -11,6 +11,20 @@
 // - 用戶資料更新 (useUserUpdateProfile, useUserUpdatePassword)
 // - 用戶頭像更新 (useUserUpdateAvatar)
 // - 收藏功能 (useUserFavorite)
+//
+// ----------------------------------------
+// services/ 資料夾放前端還是後端？兩種都有，要看子資料夾與檔名
+// ----------------------------------------
+// 前端（在瀏覽器執行）：services/rest-client/*
+//   use-user.js、use-blog.js、use-fetcher.js 都是 React hook（use 開頭），用 SWR 管理請求，最後用 fetch 呼叫 /api/*
+//   只能在 'use client' 的元件裡呼叫，例如 app/user/register/page.js
+// 後端（在 Next.js 伺服器執行）：services/*.service.js
+//   user.service.js、auth.service.js… 直接 import prisma 讀寫資料庫，由 app/(api)/api/**/route.js 呼叫
+//   不能被瀏覽器端 import：資料庫連線與密鑰不能送到瀏覽器
+// 前後端之間的資料格式：services/definitions/*
+//   zod schema（例如 newUserSchema），目前只被後端的 *.service.js 匯入，用來驗證收到的資料
+// 前端怎麼走到後端：rest-client 的 fetch 送出 HTTP 請求 → route.js 收到 → 呼叫 *.service.js
+//   兩邊不是直接 import，中間隔著一次網路請求
 
 import { useMutation, useQuery, fetcher } from './use-fetcher' // SWR 相關的 hooks
 import { apiURL } from '@/config/client.config' // API 基礎 URL 和開發環境設定
@@ -147,7 +161,17 @@ export const useUserRegister = () => {
   //     "birthdate":"1992-05-15",
   //     "gender":"female"
   // }
+  /**
+   * 送出註冊請求
+   * @param {object} data 新會員資料；由呼叫 register(...) 的頁面傳進來，= {} 是沒傳時的預設值
+   *   app/user/register/page.js 的 handleSubmit：register(userData)（去掉 confirmpassword、agree 後的表單值）
+   *   app/user/combination/page.js 第 251 行：register(registerUser)
+   *   app/user/register-simple/page.js 第 54 行：register(userInput)
+   * @returns {Promise<Response>} fetch 的 Response（還沒讀成 JSON，頁面要再 await response.json()）
+   */
   const register = async (data = {}) => {
+    // { data: data } 包成 SWR 規定的形狀：trigger(arg) 的 arg 會原封不動交給 fetcher 的第二個參數 { arg }
+    // use-fetcher.js 的 mutateFetcher 再用 arg.data 做出 JSON body
     return await trigger({ data: data })
   }
 
