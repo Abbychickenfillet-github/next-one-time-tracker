@@ -2,16 +2,18 @@ generator client {
   provider = "prisma-client-js"
   output   = "./generated/client"
 }
-
+// 告訴系統要產生prisma client 程式碼
 datasource db {
   provider = "postgresql"
   url      = env("SUPABASE_DATABASE_URL")
 }
-
+// provider 指定語言版本  
 // 以下為資料表定義
 
 model TimeLog {
   id             String          @id @default(uuid()) @db.Uuid
+  // @default代表建立新資料的時候，如果沒有手動傳入這欄位的值，他會自動產生一組UUID
+  // PostgresSQL 有原生的UUID型別。比存成純文字還要省空間。
   title          String
   startTime      DateTime        @map("start_time")
   endTime        DateTime?       @map("end_time")
@@ -67,9 +69,6 @@ model User {
   timeLogs          TimeLog[]
   featuredShares    FeaturedShare[]
   favorites         Favorite[]
-  //關聯session模型/資料表
-  sessions          Session[]
-  // 這代表一位使用者可以擁有多筆Session紀錄，語法上不需要再補充其他符號。使用陣列符號：代表一對多的關係，一位使用者可以擁有多筆相關紀錄
   // 一位使用者可以有多筆 Refresh Token（每個裝置／每次登入一組），見下方 RefreshToken 模型
   refreshTokens     RefreshToken[]
   @@index([email])
@@ -134,23 +133,6 @@ model Favorite {
 }
 
 
-model Session {
-  id         String   @id @default(uuid()) @db.Uuid
-  user_id    String   @map("user_id") @db.Uuid
-  data       Json?
-  expires_at DateTime @map("expires_at")
-  revoked    Boolean @default(false)
-  user_agent String?
-  created_at DateTime @default(now()) @map("created_at")
-
-  // 以下定義了Session模型與User模型之間的關聯，將Session中的user_id對應到User資料表的主鍵id，並設定了刪除時連帶刪除的級聯效果
-  user User @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
-
-  @@index([user_id]) // 索引：用戶ID，用於查詢用戶的所有會話
-  @@index([expires_at])
-
-  // 設定索引能加速查詢，尤其是當我們需要查找特定用戶的會話或過期的會話時。這些索引能夠提高資料庫在處理大量資料時的效率。但過多的索引會拖慢寫入效能，資料庫通常將索引結構例如是B-tree,儲存在儲存裝置上，當寫入資料時，資料庫不只要寫入表格本身，還必須同步更新所有相關的索引結構。這意味著每次寫入都伴隨著多次的隨機I/O操作，在硬體層面會增加磁碟或記憶體的負擔，進而拖慢整體的寫入速度
-}
 
 // Refresh Token：登入後發給瀏覽器的「長效換票憑證」（30 天）
 // 瀏覽器 cookie 存的是隨機字串明文；這張表只存它的 SHA-256 雜湊，資料庫外洩時拿不到可用的 token
