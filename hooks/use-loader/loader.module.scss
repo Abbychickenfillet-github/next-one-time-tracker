@@ -40,9 +40,9 @@
   }
 }
 
-/* loading text*/
-// 載入文字用
-.loading-text-bg {
+// custom clock loader（SVG 時鐘）
+// 半透明背景調整用
+.clock-loader-bg {
   content: '';
   width: 100%;
   position: fixed;
@@ -50,136 +50,71 @@
   right: 0;
   top: 0;
   bottom: 0;
-  /* margin-bottom: 40px; */
-  /* margin-top: 56px; */
-  background-color: rgba(230, 230, 230, 0.8);
+  background-color: oklch(0.92 0.01 230 / 0.6);
   z-index: 9999;
 }
-.loading-text {
-  // display: block;
+
+// 時鐘本體：用 top/left 50% 再位移自身一半寬高，置中於螢幕
+.clock-loader {
   position: absolute;
-  top: calc(50% - 1em);
-  left: calc(50% - 4em);
-  width: auto;
-  height: 2em;
-  font-weight: bold;
-  display: inline-block;
-  font-family: monospace;
-  font-size: 24px;
-  clip-path: inset(0 3ch 0 0);
-  animation: l 1s steps(4) infinite;
+  top: 50%;
+  left: 50%;
+  width: 6em;
+  height: 6em;
+  transform: translate(-50%, -50%);
+
+  svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
 }
 
-.loading-text--hide {
+.clock-loader--hide {
   display: none;
 }
 
-@keyframes l {
+// 表盤與刻度：只描邊
+.clock-face {
+  fill: none;
+  stroke: oklch(0.32 0.03 250);
+  stroke-width: 3;
+}
+
+.clock-tick {
+  stroke: oklch(0.32 0.03 250);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+// 指針：圓頭線條；transform-origin 設成 viewBox 正中央 (50,50)，才會繞圓心轉
+.clock-hand-hour,
+.clock-hand-minute {
+  stroke: oklch(0.32 0.03 250);
+  stroke-linecap: round;
+  transform-origin: 50px 50px;
+  animation: clock-spin linear infinite;
+}
+
+.clock-hand-hour {
+  stroke-width: 4;
+  animation-duration: 24s; // 時針轉一圈 24 秒
+}
+
+.clock-hand-minute {
+  stroke-width: 3;
+  animation-duration: 2s; // 分針轉一圈 2 秒（是時針的 12 倍快）
+}
+
+.clock-pin {
+  fill: oklch(0.32 0.03 250);
+}
+
+@keyframes clock-spin {
+  from {
+    transform: rotate(0deg);
+  }
   to {
-    clip-path: inset(0 -1ch 0 0);
+    transform: rotate(360deg);
   }
-}
-
-// custom react loader trial
-// 半透明背景調整用
-.react-loader-bg {
-  content: '';
-  width: 100%;
-  position: fixed;
-  left: 0;
-  right: 0;
-  top: 0;
-  bottom: 0;
-  /* margin-bottom: 40px; */
-  /* margin-top: 56px; */
-  background-color: rgba(217, 226, 226, 0.4);
-  z-index: 9999;
-}
-
-// 以下 top, left, width, height需要調整位置到差不多中間
-.react-loader {
-  // display: block;
-  position: absolute;
-  top: calc(50% - 4em);
-  left: calc(50% - 3.3em);
-  width: auto;
-  height: 10em;
-  font-weight: bold;
-  display: inline-block;
-}
-
-.react-loader--hide {
-  display: none;
-}
-
-// custom cat loader demo
-// 半透明背景調整用
-.cat-loader-bg {
-  content: '';
-  width: 100%;
-  position: fixed;
-  left: 0;
-  right: 0;
-  top: 0;
-  bottom: 0;
-  /* margin-bottom: 40px; */
-  /* margin-top: 56px; */
-  background-color: rgba(204, 205, 205, 0.4);
-  z-index: 9999;
-}
-
-// 以下 top, left, width, height需要調整位置到差不多中間
-.cat-loader {
-  // display: block;
-  position: absolute;
-  top: calc(50% - 5em);
-  left: calc(50% - 8.5em);
-  width: auto;
-  height: 10em;
-  font-weight: bold;
-  display: inline-block;
-}
-
-.cat-loader--hide {
-  display: none;
-}
-
-// 半透明背景調整用
-.nike-loader-bg {
-  content: '';
-  width: 100%;
-  position: fixed;
-  left: 0;
-  right: 0;
-  top: 0;
-  bottom: 0;
-  /* margin-bottom: 40px; */
-  /* margin-top: 56px; */
-  background-color: rgba(173, 181, 184, 0.8);
-  z-index: 9999;
-}
-
-// 以下 top, left, width, height需要調整位置到差不多中間
-.nike-loader {
-  position: absolute;
-  top: calc(50% - 4em);
-  left: calc(50% - 7.5em);
-  width: auto;
-  height: 8em;
-  font-weight: bold;
-  display: inline-block;
-}
-
-// 手機用大小和位置
-@media screen and (max-device-width: 480px) {
-  .nike-loader {
-    top: calc(50% - 2.5em);
-    left: calc(50% - 4em);
-    width: auto;
-    height: 5em;
-  }
-}
-
-.nike-loader--hide {
-  display: none;
 }

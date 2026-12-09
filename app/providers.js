@@ -14,9 +14,7 @@ import { AuthProvider } from '@/hooks/use-auth'
 //  載入動畫context
 import { LoaderProvider } from '@/hooks/use-loader'
 // 自訂用載入動畫元件
-import { ReactLoader } from '@/hooks/use-loader/loaders/react-loader'
-// import { CatLoader } from '@/hooks/use-loader/loaders/cat-loader'
-// import { NikeLoader } from '@/hooks/use-loader/loaders/nike-loader'
+import { ClockLoader } from '@/hooks/use-loader/loaders/clock-loader'
 
 // 載入swr-devtools使用
 import { SWRDevTools } from 'swr-devtools'
@@ -26,7 +24,7 @@ export function Providers({ children }) {
   return (
     <SWRDevTools>
       {/* 載入動畫 Provider - 管理全域載入狀態，2秒後自動關閉 */}
-      <LoaderProvider close={2} CustomLoader={ReactLoader}>
+      <LoaderProvider close={2} CustomLoader={ClockLoader}>
         {/* 認證 Provider - 管理用戶登入狀態 */}
         <AuthProvider>
           {/* 購物車 Provider - 管理購物車狀態 */}
