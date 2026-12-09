@@ -6,7 +6,7 @@ import { useAuth } from '@/hooks/use-auth'
 import Link from 'next/link'
 import { toast, ToastContainer } from 'react-toastify'
 import 'react-toastify/dist/ReactToastify.css'
-import axios from '@/lib/line-pay-axios'
+import axios from '@/lib/api-axios'
 import CssLoader from '@/components/css-loader'
 import styles from './PaymentResult.module.css'
 

@@ -5,7 +5,7 @@ import { useAuth } from '@/hooks/use-auth'
 import Link from 'next/link'
 import { toast, ToastContainer } from 'react-toastify'
 import 'react-toastify/dist/ReactToastify.css'
-import axios from '@/lib/line-pay-axios'
+import axios from '@/lib/api-axios'
 import styles from '@/styles/subscription.module.scss'
 
 export default function SubscriptionPage() {

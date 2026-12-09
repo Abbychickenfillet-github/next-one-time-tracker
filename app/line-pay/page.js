@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import axios from '@/lib/line-pay-axios'
+import axios from '@/lib/api-axios'
 import { useAuth } from '@/hooks/use-auth'
 import '@/styles/LinePayPage.css'
 
